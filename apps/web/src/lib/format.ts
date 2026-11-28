@@ -1,3 +1,7 @@
+import { compactCents, count, percent, signed } from '@civic-ledger/core/format';
+
+export { ordinal } from '@civic-ledger/core/format';
+
 /**
  * Wire-format to display text (DECISIONS A11: money in integer cents, shares as
  * fractions 0–1, `null` = no data). Every helper returns `null` for missing data so
@@ -16,41 +20,24 @@ const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 /** `123456789` cents → `$1,234,568`; `compact` → `$1.2M`. */
 export function formatCents(cents: number | null, options: { compact?: boolean } = {}) {
   if (cents === null || !Number.isFinite(cents)) return null;
-  const dollars = cents / 100;
-  if (!options.compact) return withMinus(usd.format(Math.round(dollars)));
-  const abs = Math.abs(dollars);
-  const sign = dollars < 0 ? MINUS : '';
-  if (abs >= 1e9) return `${sign}$${trimZero(abs / 1e9)}B`;
-  if (abs >= 1e6) return `${sign}$${trimZero(abs / 1e6)}M`;
-  if (abs >= 1e3) return `${sign}$${trimZero(abs / 1e3)}K`;
-  return `${sign}$${integer.format(Math.round(abs))}`;
-}
-
-function trimZero(value: number): string {
-  const digits = value >= 100 ? 0 : 1;
-  return value.toFixed(digits).replace(/\.0$/, '');
+  return options.compact ? compactCents(cents) : withMinus(usd.format(Math.round(cents / 100)));
 }
 
 /** Fraction `0.3412` → `34%`. Non-zero values under 1% read `<1%` rather than `0%`. */
 export function formatShare(share: number | null, digits = 0) {
   if (share === null || !Number.isFinite(share)) return null;
-  const percent = share * 100;
-  const threshold = 10 ** -digits;
-  if (percent > 0 && percent < threshold) return `<${threshold}%`;
-  return `${percent.toFixed(digits)}%`;
+  return percent(share, digits);
 }
 
 /** Signed score with a true minus sign: `-0.381` → `−0.381`, `0.42` → `+0.420`. */
 export function formatSigned(value: number | null, digits = 3) {
   if (value === null || !Number.isFinite(value)) return null;
-  const fixed = Math.abs(value).toFixed(digits);
-  if (Number(fixed) === 0) return fixed;
-  return `${value < 0 ? MINUS : '+'}${fixed}`;
+  return signed(value, digits);
 }
 
 export function formatNumber(value: number | null) {
   if (value === null || !Number.isFinite(value)) return null;
-  return withMinus(integer.format(value));
+  return count(value);
 }
 
 /** Scorecard value on its publisher's scale, e.g. `82` or `3.5`. */
@@ -78,13 +65,6 @@ export function formatYears(years: number | null) {
   if (years < 1) return '<1 yr';
   const whole = Math.floor(years);
   return `${whole} ${whole === 1 ? 'yr' : 'yrs'}`;
-}
-
-export function ordinal(n: number): string {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  const suffix = ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
-  return `${n}${suffix}`;
 }
 
 /** `aligned X of Y` with the counts spelled out. */

@@ -1,7 +1,7 @@
 /**
  * A user framework lives entirely in the URL (CAPABILITIES.md: frameworks are stateless).
  * `rules=119.house.12.yea,119.hr.99001.nay.w2` — congress, chamber or bill type, number,
- * aligned position, optional weight. Client-safe: no core runtime imports.
+ * aligned position, optional weight. Client-safe: use only the pure core formatting entry point.
  */
 
 import { ordinal } from './format';

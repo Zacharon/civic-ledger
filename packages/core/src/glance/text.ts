@@ -1,5 +1,6 @@
+import { compactCents, count, ordinal, percent, signed } from '../format';
 import type { Provenance } from '../schemas/common';
-import { compactCents, count, longDate, ordinal, percent, plural, signed, years } from './format';
+import { longDate, plural, years } from './format';
 
 /** Fixed templates over facts. No model, ideological verdict, or inference about motives. */
 export type Chamber = 'house' | 'senate';
