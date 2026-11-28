@@ -1,4 +1,4 @@
-import { type CapabilityOutput, parseSeatKey } from '@civic-ledger/core';
+import { type CapabilityOutput, parseSeatKey, RacesGetInput } from '@civic-ledger/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -7,7 +7,7 @@ import { PartyChip } from '@/components/party-chip';
 import { ScrollRegion } from '@/components/scroll-region';
 import { SourceList, SourceMark, SourceNotes } from '@/components/sources';
 import { formatCents, formatDate, formatNumber, safeHref } from '@/lib/format';
-import { REGISTRATION_NOTICE, raceHref, raceTitle, stateName } from '@/lib/races';
+import { raceHref, raceTitle, stateName } from '@/lib/races';
 import { readOrNotFound } from '@/server/capabilities';
 import { sourceInfos } from '@/server/sources';
 
@@ -16,26 +16,16 @@ type Candidate = Race['candidates'][number];
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-/**
- * Anything that is not an even four-digit cycle in range, or not a canonical seat key,
- * is a 404 here; the capability would answer invalid_input.
- */
+/** Decode the path segment and apply the capability's input rules before reading. */
 function inputOf(cycleParam: string, seat: string, sortParam: string | undefined) {
-  const cycle = /^\d{4}$/.test(cycleParam) ? Number(cycleParam) : null;
-  if (
-    cycle === null ||
-    cycle < 1976 ||
-    cycle > 2100 ||
-    cycle % 2 !== 0 ||
-    !/^[a-z]{2}-(?:senate|al|[1-9][0-9]?)$/.test(seat)
-  ) {
-    notFound();
-  }
-  return {
+  if (!/^\d{4}$/.test(cycleParam)) notFound();
+  const parsed = RacesGetInput.safeParse({
     seat,
-    cycle,
-    sort: sortParam === 'receipts' ? ('receipts' as const) : ('name' as const),
-  };
+    cycle: Number(cycleParam),
+    sort: sortParam === 'receipts' ? sortParam : undefined,
+  });
+  if (!parsed.success) notFound();
+  return parsed.data;
 }
 
 export async function generateMetadata({
@@ -145,7 +135,7 @@ export default async function RacePage({
         className="mt-6 max-w-3xl border-l-2 border-ink bg-surface-sunk px-4 py-3 text-sm"
         data-registration-notice
       >
-        {REGISTRATION_NOTICE}
+        {race.notice}
       </p>
 
       <dl

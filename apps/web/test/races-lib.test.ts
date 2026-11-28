@@ -1,12 +1,7 @@
-import { REGISTRATION_NOTICE as coreNotice } from '@civic-ledger/core';
 import { describe, expect, it } from 'vitest';
-import { REGISTRATION_NOTICE, raceHref, raceTitle } from '../src/lib/races';
+import { raceHref, raceTitle } from '../src/lib/races';
 
 describe('race helpers', () => {
-  it('shows the same registration notice as the API and MCP outputs', () => {
-    expect(REGISTRATION_NOTICE).toBe(coreNotice);
-  });
-
   it('titles seats and builds the documented URLs', () => {
     expect(raceTitle({ chamber: 'senate', state: 'GA', district: null })).toBe('Georgia Senate');
     expect(raceTitle({ chamber: 'house', state: 'GA', district: 10 })).toBe(

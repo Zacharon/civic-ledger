@@ -1,11 +1,11 @@
-import type { CapabilityOutput } from '@civic-ledger/core';
+import { type CapabilityOutput, ChamberSchema, StateCodeSchema } from '@civic-ledger/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PartyChip } from '@/components/party-chip';
 import { ScrollRegion } from '@/components/scroll-region';
 import { SourceList, SourceNotes } from '@/components/sources';
 import { formatDate, formatNumber, safeHref } from '@/lib/format';
-import { REGISTRATION_NOTICE, raceHref, sortedStates, stateName } from '@/lib/races';
+import { raceHref, sortedStates, stateName } from '@/lib/races';
 import { STATE_NAMES } from '@/lib/states';
 import { read } from '@/server/capabilities';
 import { sourceInfos } from '@/server/sources';
@@ -28,10 +28,8 @@ type Item = RaceList['items'][number];
  */
 export default async function RacesPage({ searchParams }: PageProps<'/races'>) {
   const query = await searchParams;
-  const stateParam = first(query.state)?.trim().toUpperCase();
-  const state = stateParam && /^[A-Z]{2}$/.test(stateParam) ? stateParam : undefined;
-  const chamberParam = first(query.chamber);
-  const chamber = chamberParam === 'senate' || chamberParam === 'house' ? chamberParam : undefined;
+  const state = StateCodeSchema.safeParse(first(query.state)?.trim().toUpperCase()).data;
+  const chamber = ChamberSchema.safeParse(first(query.chamber)).data;
   const filtered = Boolean(state || chamber);
 
   const [list, sources] = await Promise.all([
@@ -76,7 +74,7 @@ export default async function RacesPage({ searchParams }: PageProps<'/races'>) {
         className="mt-6 max-w-3xl border-l-2 border-ink bg-surface-sunk px-4 py-3 text-sm"
         data-registration-notice
       >
-        {REGISTRATION_NOTICE}
+        {list.notice}
       </p>
 
       <form

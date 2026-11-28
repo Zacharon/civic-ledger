@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const SEAT_KEY_PATTERN = /^[a-z]{2}-(?:senate|al|[1-9][0-9]?)$/;
+
 /**
  * Seat keys are the stable race identifiers used in URLs, the API and MCP:
  * `ga-senate`, `ga-10`, and `ak-al` for an at-large House seat (DECISIONS A87).
@@ -9,10 +11,7 @@ import { z } from 'zod';
  */
 export const SeatKeySchema = z
   .string()
-  .regex(
-    /^[a-z]{2}-(?:senate|al|[1-9][0-9]?)$/,
-    'Expected a seat key such as ga-senate, ga-10 or ak-al (at-large)',
-  );
+  .regex(SEAT_KEY_PATTERN, 'Expected a seat key such as ga-senate, ga-10 or ak-al (at-large)');
 
 export interface Seat {
   chamber: 'house' | 'senate';
@@ -30,10 +29,9 @@ export function seatKey(seat: Seat): string {
 }
 
 export function parseSeatKey(key: string): Seat | null {
-  const match = /^([a-z]{2})-(senate|al|[1-9][0-9]?)$/.exec(key);
-  if (!match) return null;
-  const state = (match[1] ?? '').toUpperCase();
-  const part = match[2] ?? '';
+  if (!SEAT_KEY_PATTERN.test(key)) return null;
+  const state = key.slice(0, 2).toUpperCase();
+  const part = key.slice(3);
   if (part === 'senate') return { chamber: 'senate', state, district: null };
   return { chamber: 'house', state, district: part === 'al' ? 0 : Number(part) };
 }

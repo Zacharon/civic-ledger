@@ -205,6 +205,7 @@ test('unknown races and malformed addresses are 404s, never errors', async ({ pa
     '/races/2026/ZV-1',
     '/races/2026/zv-01',
     '/races/26/zv-1',
+    '/races/02026/zv-senate',
     '/races/1900/zv-senate',
     '/races/2101/zv-senate',
     '/races/2025/zv-senate',
