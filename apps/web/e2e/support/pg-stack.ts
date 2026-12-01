@@ -15,6 +15,7 @@ import type { IngestRunReceipt } from '@civic-ledger/core';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import pg from 'pg';
+import { stopChild } from './stop-child';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const webDir = resolve(here, '../..');
@@ -221,10 +222,7 @@ export async function startPgStack(options: { restartable?: boolean } = {}): Pro
     async stopWeb() {
       const child = web;
       web = undefined;
-      if (!child || child.exitCode !== null) return;
-      const exited = new Promise((r) => child.once('exit', r));
-      child.kill();
-      await exited;
+      await stopChild(child, '[pg stack] current web app');
     },
     async startMcp() {
       const transport = new StdioClientTransport({
