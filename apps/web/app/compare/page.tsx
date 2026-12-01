@@ -121,21 +121,23 @@ export default async function ComparePage({ searchParams }: PageProps<'/compare'
       ) : null}
 
       {ids.length < 2 ? (
-        <div className="mt-10 rounded-panel border border-rule bg-surface p-8">
-          <h2 className="subsection-title">
-            {ids.length === 0 ? 'Choose two to four members' : 'Add one more member to compare'}
-          </h2>
-          <p className="mt-2 max-w-prose text-ink-2">
-            Search by name above, or browse the table, open a profile and choose “Add to
-            comparison”.
-            {single ? (
-              <>
-                {' '}
-                Chosen so far: <span className="font-semibold text-ink">{single}</span>.
-              </>
-            ) : null}
-          </p>
-          <Link href={exploreHref(ids)} className="btn btn-secondary mt-4">
+        <div className="mt-10 grid gap-x-10 gap-y-4 border-t-2 border-ink border-b border-b-rule py-6 md:grid-cols-[1fr_auto] md:items-center">
+          <div>
+            <h2 className="subsection-title">
+              {ids.length === 0 ? 'Choose two to four members' : 'Add one more member to compare'}
+            </h2>
+            <p className="mt-2 max-w-prose text-ink-2">
+              Search by name above, or browse the table, open a profile and choose “Add to
+              comparison”.
+              {single ? (
+                <>
+                  {' '}
+                  Chosen so far: <span className="font-semibold text-ink">{single}</span>.
+                </>
+              ) : null}
+            </p>
+          </div>
+          <Link href={exploreHref(ids)} className="btn btn-secondary justify-self-start">
             Browse the table
           </Link>
         </div>
@@ -161,7 +163,7 @@ export default async function ComparePage({ searchParams }: PageProps<'/compare'
 
           <section
             // Four members need about 1140px; until 1280px they keep the stacked layout instead of scrolling sideways.
-            className={`relative mt-10 hidden overflow-x-auto rounded-panel border border-rule bg-surface ${comparison.people.length > 3 ? 'xl:block' : 'lg:block'}`}
+            className={`relative mt-10 hidden overflow-x-auto bg-paper ${comparison.people.length > 3 ? 'xl:block' : 'lg:block'}`}
             aria-label="Comparison table"
             // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard reachable
             tabIndex={0}
@@ -172,14 +174,14 @@ export default async function ComparePage({ searchParams }: PageProps<'/compare'
               </caption>
               <thead>
                 <tr>
-                  <td className="sticky left-0 z-[1] w-48 border-b border-control bg-surface" />
+                  <td className="sticky left-0 z-[1] w-48 border-b-2 border-ink bg-paper" />
                   {comparison.people.map((p) => (
                     <th
                       key={p.slug}
                       scope="col"
-                      className="border-b border-l border-control border-l-rule px-4 py-4 text-left align-top font-normal"
+                      className="border-b-2 border-ink px-4 pt-3 pb-4 text-left align-top font-normal"
                     >
-                      <Link href={profileHref(p.slug, ids)} className="link-quiet subsection-title">
+                      <Link href={profileHref(p.slug, ids)} className="link-quiet compare-name">
                         {p.fullName}
                       </Link>
                       <span className="mt-1.5 flex items-center gap-2 text-ink-2">
@@ -209,7 +211,7 @@ export default async function ComparePage({ searchParams }: PageProps<'/compare'
                       <th
                         scope="colgroup"
                         colSpan={comparison.people.length + 1}
-                        className="sticky left-0 border-b border-rule bg-sunk px-4 py-1.5 text-left text-xs font-semibold text-ink-3"
+                        className="sticky left-0 border-b border-rule bg-sunk px-4 pt-5 pb-1.5 text-left text-xs font-semibold tracking-wide text-ink-2 uppercase"
                       >
                         {group.label}
                       </th>
@@ -218,7 +220,7 @@ export default async function ComparePage({ searchParams }: PageProps<'/compare'
                       <tr key={c.id}>
                         <th
                           scope="row"
-                          className="sticky left-0 z-[1] border-b border-rule bg-surface px-4 py-2.5 text-left font-normal text-ink-2"
+                          className="sticky left-0 z-[1] border-b border-rule bg-paper px-4 py-2.5 text-left font-normal text-ink-2"
                         >
                           {c.label}
                           {c.scorecard ? (
@@ -230,7 +232,7 @@ export default async function ComparePage({ searchParams }: PageProps<'/compare'
                         {comparison.people.map((p) => (
                           <td
                             key={p.slug}
-                            className="border-b border-l border-rule px-4 py-2.5 [&>span]:justify-start"
+                            className="border-b border-rule px-4 py-2.5 [&>span]:justify-start"
                             data-slug={p.slug}
                             data-column={c.id}
                             data-value={metricValue(c, p)}
@@ -317,10 +319,10 @@ function ComparePhone({
   return (
     <section
       aria-label="Comparison"
-      className={`mt-8 border-x border-b border-rule bg-surface ${people.length > 3 ? 'xl:hidden' : 'lg:hidden'}`}
+      className={`mt-8 border-b border-rule ${people.length > 3 ? 'xl:hidden' : 'lg:hidden'}`}
     >
       <ul
-        className="sticky top-0 z-[2] grid gap-x-2 border-y-2 border-y-ink bg-surface px-3"
+        className="sticky top-0 z-[2] grid gap-x-2 border-y-2 border-y-ink bg-paper px-0"
         style={columnsStyle}
       >
         {people.map((p) => (
@@ -334,7 +336,7 @@ function ComparePhone({
           </li>
         ))}
       </ul>
-      <div className="grid gap-x-2 border-b border-rule px-3 py-2" style={columnsStyle}>
+      <div className="grid gap-x-2 border-b border-rule px-0 py-2" style={columnsStyle}>
         {people.map((p) => (
           <div key={p.slug} className="min-w-0 text-xs text-ink-2">
             <PartyChip party={p.party} />
@@ -355,14 +357,14 @@ function ComparePhone({
       {groups.map((group) =>
         group.rows.length === 0 ? null : (
           <div key={group.id}>
-            <p className="border-b border-rule bg-sunk px-3 py-1.5 text-xs font-semibold text-ink-3">
+            <p className="border-b border-rule bg-sunk px-3 pt-4 pb-1.5 text-xs font-semibold tracking-wide text-ink-2 uppercase">
               {group.label}
             </p>
             <dl>
               {group.rows.map((c) => (
                 <div
                   key={c.id}
-                  className="grid gap-x-2 gap-y-1 border-b border-rule px-3 py-2.5 last:border-b-0"
+                  className="grid gap-x-2 gap-y-1 border-b border-rule px-0 py-2.5 last:border-b-0"
                   style={columnsStyle}
                 >
                   <dt className="col-span-full text-xs text-ink-2">

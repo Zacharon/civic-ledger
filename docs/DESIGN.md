@@ -144,8 +144,8 @@ never encode a vote; `src/lib/vote.ts` is the only mapping):
 - **Attendance by month** (`AttendanceStrip`, member profile): one cell per month of the
   Congress. A served month states its denominator ("Of N eligible votes"), draws the missed
   share as the `--vote-not-voting` grey on a sunk track, and prints Not voting and Present
-  (hatched key) counts. "No votes held" is a dashed outline, "Not yet serving" / "No longer
-  serving" a sunk fill, "No record on file" a dotted outline; none of them is drawn as a zero.
+  (hatched key) counts. "No votes held" is a dashed top rule, "Not yet serving" / "No longer
+  serving" a sunk fill, "No record on file" a dotted top rule (cells are ruled, not boxed); none of them is drawn as a zero.
   Greys only: no red, no party color, no Yea or Nay color. Cell state is visible text (no
   colour-only cue), and the same numbers, plus roll calls held, sit in a table behind a
   keyboard-reachable disclosure.
@@ -363,3 +363,4 @@ JavaScript on the fallback, and would turn a missing member's 404 into a 200.
 | 2026-11-18 | The member record's section nav is sticky | A record runs to many phone screens; the only way back to Money or Votes was scrolling. Replaces the rule that nothing sticks. The masthead still does not. |
 | 2026-11-18 | Compare and the race candidates get phone layouts instead of a scrolling table | Comparing is the job of Compare, and money is the job of a race page; neither may depend on finding a hidden sideways scroll. Candidate order and wording are unchanged, so no candidate gains weight. |
 | 2026-11-18 | Source marks in page titles are 36% of the title size | At the inherited 70% the mark competed with the member's name; the signature element is meant to be small. |
+| 2026-12-01 | Refine pass: grouping by rule and tint instead of a box around everything | Compare's matrix lost its outer box and cell grid (2px ink rule under the member names, 1px hairlines between rows, tinted group bands) and names its members in the display face; Compare's empty state is a ruled starting row; the Home preview table sits under a 2px ink rule instead of a card; attendance months are ruled cells (data months under a 2px rule, "No votes held" under a dashed rule in muted text, out-of-service months on a sunk tint); the policy-area filter on a record is underlined text links. Data, order, wording and tokens are unchanged. |

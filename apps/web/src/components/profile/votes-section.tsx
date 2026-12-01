@@ -91,7 +91,10 @@ export async function VotesSection({
         </div>
       ) : null}
 
-      <nav aria-label="Filter votes by policy area" className="flex flex-wrap gap-2 text-sm">
+      <nav
+        aria-label="Filter votes by policy area"
+        className="flex flex-wrap gap-x-6 border-b border-rule text-sm"
+      >
         <AreaLink href={href({ area: null })} current={activeArea === null}>
           All areas
         </AreaLink>
@@ -238,10 +241,10 @@ function AreaLink({
       href={href}
       scroll={false}
       aria-current={current ? 'true' : undefined}
-      className={`inline-flex min-h-11 items-center rounded-control border px-3 ${
+      className={`-mb-px inline-flex min-h-11 items-center border-b-[3px] ${
         current
-          ? 'border-accent bg-accent-wash font-semibold'
-          : 'border-control text-ink-2 hover:border-ink-2 hover:text-ink'
+          ? 'border-accent font-semibold text-ink'
+          : 'border-transparent text-ink-2 hover:border-rule hover:text-ink'
       }`}
     >
       {children}

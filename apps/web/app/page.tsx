@@ -127,22 +127,22 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <figure className="min-w-0 self-start rounded-panel border border-rule bg-surface">
-          <figcaption className="flex items-baseline justify-between gap-4 border-b border-rule px-4 py-3 text-sm">
+        <figure className="min-w-0 self-start border-t-2 border-ink">
+          <figcaption className="flex items-baseline justify-between gap-4 border-b border-rule px-0 py-3 text-sm">
             <span className="font-semibold">From the ledger</span>
             <span className="text-ink-3">Default order: state, name</span>
           </figcaption>
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-ink-3">
-                <th scope="col" className="py-2 pr-2 pl-3 font-semibold sm:px-4">
+                <th scope="col" className="py-2 pr-2 pl-0 font-semibold sm:px-4 sm:first:pl-0">
                   Member
                 </th>
                 {preview.map((c, i) => (
                   <th
                     key={c.id}
                     scope="col"
-                    className={`py-2 pr-3 pl-2 text-right font-semibold sm:px-4 ${i > 1 ? 'hidden sm:table-cell' : ''}`}
+                    className={`py-2 pr-0 pl-2 text-right font-semibold sm:px-4 sm:last:pr-0 ${i > 1 ? 'hidden sm:table-cell' : ''}`}
                   >
                     {c.header}
                   </th>
@@ -152,7 +152,10 @@ export default async function HomePage() {
             <tbody>
               {table.rows.map((row) => (
                 <tr key={row.slug} data-slug={row.slug} className="border-t border-rule">
-                  <th scope="row" className="py-3 pr-2 pl-3 text-left font-medium sm:px-4">
+                  <th
+                    scope="row"
+                    className="py-3 pr-2 pl-0 text-left font-medium sm:px-4 sm:first:pl-0"
+                  >
                     <Link href={`/people/${row.slug}`} className="link-quiet">
                       {row.fullName}
                     </Link>
@@ -166,7 +169,7 @@ export default async function HomePage() {
                       key={c.id}
                       data-column={c.id}
                       data-value={metricValue(c, row)}
-                      className={`py-3 pr-3 pl-2 text-right whitespace-nowrap sm:px-4 ${i > 1 ? 'hidden sm:table-cell' : ''}`}
+                      className={`py-3 pr-0 pl-2 text-right whitespace-nowrap sm:px-4 sm:last:pr-0 ${i > 1 ? 'hidden sm:table-cell' : ''}`}
                     >
                       <MetricCell column={c} row={row} />
                     </td>
@@ -175,8 +178,8 @@ export default async function HomePage() {
               ))}
             </tbody>
           </table>
-          <div className="rule-total mx-4" />
-          <p className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+          <div className="rule-total" />
+          <p className="flex items-center justify-between gap-4 px-0 py-3 text-sm">
             <span className="text-ink-2">
               <span
                 className="num font-semibold text-ink"
