@@ -357,7 +357,7 @@ function ComparePhone({
       {groups.map((group) =>
         group.rows.length === 0 ? null : (
           <div key={group.id}>
-            <p className="border-b border-rule bg-sunk px-3 pt-4 pb-1.5 text-xs font-semibold tracking-wide text-ink-2 uppercase">
+            <p className="border-b border-rule px-0 pt-5 pb-1.5 text-xs font-semibold tracking-wide text-ink-2 uppercase">
               {group.label}
             </p>
             <dl>
