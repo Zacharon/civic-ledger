@@ -71,3 +71,49 @@ test('add members to a comparison by browsing the table, without typing', async 
   await openFromTable(page, e);
   await expect(page.getByRole('link', { name: 'Compare with others' })).toBeVisible();
 });
+
+test('four members fit on a 320 px screen with separate Remove targets and readable meters', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/compare?ids=avery-ashvale,blair-brindlemoor,cameron-corrowind,dana-dunmere');
+  await page.evaluate(() => document.fonts.ready);
+
+  const comparison = page.getByRole('region', { name: 'Comparison', exact: true });
+  const removeLinks = comparison.getByRole('link', { name: /^Remove / });
+  await expect(removeLinks).toHaveCount(4);
+  const targetOverflow = await removeLinks.evaluateAll((links) =>
+    links.map((link) => {
+      const area = link.getBoundingClientRect();
+      const column = link.parentElement?.getBoundingClientRect();
+      if (!column) return Number.POSITIVE_INFINITY;
+      return Math.max(column.left - area.left, area.right - column.right, 44 - area.height);
+    }),
+  );
+  const worstTargetOverflow = Math.max(...targetOverflow);
+  expect.soft(worstTargetOverflow, 'Remove targets fit their columns').toBeLessThanOrEqual(0);
+
+  const meter = comparison.locator('.cmp-value .share').first();
+  await expect(meter).toBeVisible();
+  const meterOverflow = await meter.evaluate((element) => {
+    // Exercise the widest percentage label with the route's actual meter styles.
+    const value = element.textContent;
+    element.textContent = '100%';
+    const bounds = element.getBoundingClientRect();
+    const column = element.parentElement?.getBoundingClientRect();
+    const overflow = Math.max(
+      column ? bounds.right - column.right : Number.POSITIVE_INFINITY,
+      element.scrollWidth - element.clientWidth,
+    );
+    element.textContent = value;
+    return overflow;
+  });
+  expect.soft(meterOverflow, '100% meter').toBeLessThanOrEqual(0);
+  const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect.soft(pageWidth).toBeLessThanOrEqual(320);
+
+  await comparison.getByRole('link', { name: 'Remove Blair Brindlemoor' }).click();
+  await expect(removeLinks).toHaveCount(3);
+  const ids = new URL(page.url()).searchParams.get('ids');
+  expect(ids).toBe('avery-ashvale,cameron-corrowind,dana-dunmere');
+});
