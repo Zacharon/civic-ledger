@@ -346,9 +346,8 @@ function ComparePhone({
             {p.isCurrent ? null : <span className="mt-1 block text-ink-3">{formerLabel(p)}</span>}
             <Link
               href={compareHref(ids.filter((id) => id !== p.slug))}
-              className="-ml-1 inline-flex min-h-11 items-center gap-1 px-1 text-sm text-ink-2 hover:text-ink"
+              className="flex min-h-11 items-center text-xs wrap-anywhere text-ink-2 hover:text-ink"
             >
-              <X aria-hidden="true" strokeWidth={1.75} className="size-3.5" />
               Remove<span className="sr-only"> {p.fullName}</span>
             </Link>
           </div>

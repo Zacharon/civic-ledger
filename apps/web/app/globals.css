@@ -1099,6 +1099,7 @@
 /* Compare on a phone: narrow equal columns, so long values wrap instead of clipping. */
 .cmp-value .share {
   justify-content: flex-start;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 .cmp-value .share::after {
