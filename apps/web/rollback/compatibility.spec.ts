@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { startPgStack } from '../e2e/support/pg-stack';
+import { stopChild } from '../e2e/support/stop-child';
 
 const webDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const baselineRevision = '8ff5592';
@@ -167,13 +168,12 @@ test('previous app reads the current schema and previous schemas accept current 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Sources');
   } finally {
     console.info('[rollback] stop previous web app');
-    if (previous && previous.exitCode === null) {
-      const done = once(previous, 'exit');
-      previous.kill();
-      await done;
+    try {
+      await stopChild(previous, '[rollback] previous web app');
+    } finally {
+      console.info('[rollback] close current stack');
+      await stack.close();
     }
-    console.info('[rollback] close current stack');
-    await stack.close();
     console.info('[rollback] cleanup complete');
   }
 });
