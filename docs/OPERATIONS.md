@@ -45,7 +45,7 @@ Related: [API.md](API.md) (contract), [ARCHITECTURE.md](ARCHITECTURE.md) section
 | `HTTP_INACTIVITY_TIMEOUT_MS` | 30000 | Close an inactive socket |
 | `HTTP_KEEP_ALIVE_TIMEOUT_MS` | 5000 | Idle keep-alive budget |
 | `HTTP_RESPONSE_TIMEOUT_MS` | 25000 | Absolute response deadline: 503 before headers, otherwise close the stream |
-| `SITE_ACCESS` | unset = `public` | `private` puts every page and API call behind HTTP Basic credentials, except `/api/live` and `/api/health`, and sends `X-Robots-Tag: noindex`. For the hosted dev environment ([RENDER_DEV.md](RENDER_DEV.md)); production stays public. Any other value refuses startup |
+| `SITE_ACCESS` | unset = `public` | `private` puts every page and API call behind HTTP Basic credentials, except `/api/live` and `/api/health`, sends `X-Robots-Tag: noindex` and forces `Cache-Control: private, no-store` on every response. For the hosted dev environment ([RENDER_DEV.md](RENDER_DEV.md)); production stays public. Any other value, or a missing or short pair, refuses startup before the port is bound |
 | `SITE_ACCESS_USER` | unset | Private-mode user name (non-empty, no `:`) |
 | `SITE_ACCESS_PASSWORD` | unset | Private-mode password, at least 16 characters; secret store only. Missing or short with `SITE_ACCESS=private` refuses startup |
 

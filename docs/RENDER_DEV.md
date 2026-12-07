@@ -16,10 +16,15 @@ DEPLOY_RENDER", the commands and safety rules there apply unchanged.
   never touches the other.
 - Private by default. `SITE_ACCESS=private` puts every page and API call behind HTTP
   Basic credentials and sends `X-Robots-Tag: noindex, nofollow, noarchive`. Only
-  `/api/live` and `/api/health` stay open, because Render's health check and an
-  uptime monitor need them. `/api/health` shows database status and per-source
+  `/api/live` and `/api/health` stay open, because Render's health check, an uptime
+  monitor and the operations monitor need them. Every response on a private site is
+  sent `Cache-Control: private, no-store`, whatever the route would send in
+  production, so no shared cache can keep a signed-in page. `/api/health` shows database status and per-source
   freshness, nothing else. Next's built static files (`/_next/static`) are also
   outside the gate; they hold code and styles, not data.
+- Render's health check uses `/api/live`, which never touches the rate limiter, so
+  public traffic sharing the single bucket cannot fail the platform probe. Database
+  readiness (`/api/health`) is checked by the monitor and the uptime checker.
 - Same safety model as production: the web process gets only the select-only
   `civic_web` login, never the schema owner; automatic deploys and previews are off;
   the database starts closed to the internet; sessions are direct (no pooler).
@@ -73,6 +78,7 @@ Never set `DATABASE_URL` or `DB_ALLOW_OWNER_CREDENTIALS` on the web service.
 | `RESTORE_DATABASE_URL` | `scripts/backup/cli.ts restore` | Owner login of a **separate, empty** recovery database |
 | `CIVIC_SITE_URL` | monitor | The dev site's HTTPS origin, for example `https://civic-ledger-dev-web.onrender.com` |
 | `CIVIC_SITE_ACCESS_USER`, `CIVIC_SITE_ACCESS_PASSWORD` | monitor | Same pair as the web gate, so the monitor can read `/api/v1/sources.status` |
+| `CIVIC_ALERT_ASSIGNEE` | monitor | The owner's exact GitHub login; required even on a healthy run, or the monitor exits before writing anything |
 | `CIVIC_CONGRESS`, `CIVIC_CYCLE` | monitor | `119`, `2026` for the current scope |
 | `PG_DUMP`, `PG_RESTORE` | backup, restore | Optional paths to PostgreSQL 17 tools if they are not on `PATH` |
 
@@ -87,9 +93,16 @@ resources, or hold the secrets.
    `render.dev.yaml`.
 2. **Create the Blueprint.** Render dashboard → New → Blueprint → connect
    `Zacharon/civic-ledger`, branch `main`, **Blueprint path `render.dev.yaml`**.
-   Review the two resources and their plans, then create. The first web deploy will
-   fail its start or health check because `DATABASE_URL_READONLY` and the site
-   access pair are unset. That is expected; do not substitute the owner URL.
+   Review the two resources and their plans. Render asks for the three `sync: false`
+   values now, and only now:
+   - `SITE_ACCESS_USER` and `SITE_ACCESS_PASSWORD`: enter the real values.
+   - `DATABASE_URL_READONLY`: the `civic_web` login does not exist yet. Leave it
+     empty if the form allows; otherwise enter `postgresql://pending.invalid/pending`.
+     Never enter the owner URL. With either, the web starts but every database read
+     fails until step 5.
+   Create the Blueprint. Then open the Blueprint's **Settings** and set **Auto Sync**
+   to **No**, so later pushes to `main` never change these resources without a
+   manual sync. (`autoDeployTrigger: off` stops code deploys; Auto Sync is separate.)
 3. **Open the database to your IP only.** Database → Networking → add your current
    public IP. Copy the external URL into a private shell variable, not a file in the
    checkout.
@@ -98,12 +111,13 @@ resources, or hold the secrets.
    `civic_web` (read-only, `default_transaction_read_only = on`) and `civic_loader`
    with passwords from the password manager ([OPERATIONS](OPERATIONS.md) "Database
    roles and connections"). Do not run `pnpm db:seed` on the hosted database.
-5. **Set the three secrets** on `civic-ledger-dev-web`: `DATABASE_URL_READONLY`
-   (internal URL, `civic_web`), `SITE_ACCESS_USER`, `SITE_ACCESS_PASSWORD`.
-   Then Manual Deploy → the exact commit.
+5. **Set the read-only URL** on `civic-ledger-dev-web` → Environment:
+   `DATABASE_URL_READONLY` = internal URL for `civic_web` with `sslmode=require`.
+   Check the access pair is still there. Then Manual Deploy → the exact commit.
 6. **Check the gate.** Without credentials: `/api/live` → 200, `/api/health` → 200
    (degraded is fine before ingest), `/` → 401 with a sign-in prompt. With
-   credentials: `/` loads. The response headers include `x-robots-tag: noindex`.
+   credentials: `/` loads. The response headers include `x-robots-tag: noindex` and
+   `cache-control: private, no-store`.
 7. **Load real data** from your machine with `DATABASE_URL` set to the external
    `civic_loader` URL: `pnpm ingest all --congress 119 --cycle 2026
    --deadline-minutes 45 --raw-dir "$CIVIC_RAW_ROOT"`. Inspect the run receipts
@@ -130,7 +144,11 @@ can do. Commands and refusals are those of DEPLOY_RENDER steps 7 to 10.
    daily/<archive>.manifest.json --target-database <recovery-db-name>`. It checks the
    manifest and target name and does not connect.
 4. Execute: add `--execute --report restore-report.json` (keep the report outside
-   the checkout). It refuses a non-empty target and rolls back on any error.
+   the checkout). It refuses a non-empty target. The rollback covers the restore
+   transaction only: the comparison runs after the restore has committed. If the
+   comparison fails, the recovery database stays populated and a retry will refuse
+   it. Read the report, then either inspect that database or delete it and restore
+   into a new empty one.
 5. Read the report's comparison. Write down data size, backup minutes and restore
    minutes against the targets RPO 24 h and RTO 4 h.
 6. Delete the recovery database in the dashboard when finished (owner action).
@@ -145,7 +163,8 @@ The monitor drafts incident issues; it never sends anything on its own
    no drafts are written.
 2. Make one real finding: suspend `civic-ledger-dev-web` in the dashboard, run the
    monitor again, and confirm a downtime draft appears. Resume the service.
-3. Deliver that one draft yourself after reading it:
+3. Deliver that one draft yourself after reading it. Add "DEV alert test" to its
+   title first, so it is not mistaken for a production incident:
    `gh api --method POST repos/Zacharon/civic-ledger/issues --input <draft>.json`
    (create the `civic-ops` label first). Confirm the GitHub notification reached
    your email or phone, then close the issue.

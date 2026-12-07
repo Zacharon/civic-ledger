@@ -13,7 +13,9 @@ services:
     autoDeployTrigger: off
     buildCommand: npm install --global pnpm@11.13.1 && pnpm install --frozen-lockfile --prod=false && pnpm --filter @civic-ledger/web build
     startCommand: pnpm --filter @civic-ledger/web start
-    healthCheckPath: /api/health
+    # /api/live is never rate limited, so public traffic on the shared bucket cannot fail
+    # the platform probe. Readiness (/api/health) is watched by the monitor instead.
+    healthCheckPath: /api/live
     maxShutdownDelaySeconds: 60
     envVars:
       - key: NODE_VERSION

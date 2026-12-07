@@ -1,6 +1,7 @@
 import { access, readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { SITE_ACCESS_OPEN_PATHS } from '../src/server/site-access';
 
 /**
  * Guards the two prepared Render Blueprints (docs/DEPLOY_RENDER.md, docs/RENDER_DEV.md).
@@ -77,11 +78,12 @@ describe.each(['render.yaml', 'render.dev.yaml'])('%s', (file) => {
     }
   });
 
-  it('health-checks a route that exists and stays open behind the access gate', async () => {
+  it('health-checks a route that exists and that the private-site gate leaves open', async () => {
     const bp = await blueprint(file);
-    const path = bp.services[0]?.healthCheckPath;
-    expect(path).toBe('/api/health');
-    await access(new URL('apps/web/app/api/health/route.ts', root));
+    const path = bp.services[0]?.healthCheckPath ?? '';
+    // Tied to the real exemption set: dropping the exemption fails this test.
+    expect(SITE_ACCESS_OPEN_PATHS.has(path)).toBe(true);
+    await access(new URL(`apps/web/app${path}/route.ts`, root));
   });
 
   it('holds no secret values in the file', async () => {
@@ -100,6 +102,9 @@ describe('dev blueprint', () => {
     const [dev, prod] = await Promise.all([blueprint('render.dev.yaml'), blueprint('render.yaml')]);
     const env = envMap(dev.services[0]?.envVars ?? []);
     expect(env.get('SITE_ACCESS')?.value).toBe('private');
+    // The platform probe must not share the single rate-limit bucket with public traffic:
+    // /api/live is never rate limited (guard.ts), /api/health is.
+    expect(dev.services[0]?.healthCheckPath).toBe('/api/live');
     expect(env.get('SITE_ACCESS_USER')?.sync).toBe(false);
     expect(env.get('SITE_ACCESS_PASSWORD')?.sync).toBe(false);
     // Production stays public; the gate is a dev-only setting.

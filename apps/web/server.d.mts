@@ -1,4 +1,4 @@
-import type { RequestListener, Server } from 'node:http';
+import type { RequestListener, Server, ServerResponse } from 'node:http';
 export function loadServerAddress(
   args?: string[],
   env?: Record<string, string | undefined>,
@@ -14,3 +14,5 @@ export function createBoundedServer(
   handler: RequestListener,
   env?: Record<string, string | undefined>,
 ): Server;
+export const PRIVATE_CACHE_CONTROL: string;
+export function forcePrivateCaching(response: ServerResponse): void;
