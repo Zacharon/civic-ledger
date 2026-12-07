@@ -54,7 +54,7 @@ password manager and keep them there.
 | `NODE_ENV` | Blueprint | `production` |
 | `HOSTNAME` | Blueprint | `0.0.0.0` |
 | `NEXT_TELEMETRY_DISABLED` | Blueprint | `1` |
-| `DATABASE_URL_READONLY` | **Owner, secret** | Internal URL for the `civic_web` login, with `sslmode=require` |
+| `DATABASE_URL_READONLY` | **Owner, secret** | Internal URL for the `civic_web` login, ending `?uselibpqcompat=true&sslmode=require` (see the TLS note below) |
 | `DB_POOL_MAX` | Blueprint | `3` (small database) |
 | `RATE_LIMIT_SINGLE_BUCKET` | Blueprint | `1`: all callers share one bucket until Render's forwarding header chain is proven |
 | `DB_STATEMENT_TIMEOUT_MS` | Blueprint | `15000` |
@@ -64,6 +64,14 @@ password manager and keep them there.
 | `SITE_ACCESS_PASSWORD` | **Owner, secret** | At least 16 characters; the server refuses to start otherwise |
 
 Never set `DATABASE_URL` or `DB_ALLOW_OWNER_CREDENTIALS` on the web service.
+
+**TLS note.** The pinned `pg` driver treats a bare `sslmode=require` as `verify-full`,
+which rejects the self-signed certificate Render uses on internal connections: the
+web would start and `/api/live` would answer, but every read would fail. For the
+internal URL, append `?uselibpqcompat=true&sslmode=require`. That encrypts the
+connection without authenticating the server certificate, which is the guarantee
+Render offers on its private network. For the external URL used from your machine,
+`sslmode=verify-full` works if Node trusts Render's external certificate.
 
 ### Set only in the owner's shell for one operator step
 
@@ -113,7 +121,9 @@ resources, or hold the secrets.
    with passwords from the password manager ([OPERATIONS](OPERATIONS.md) "Database
    roles and connections"). Do not run `pnpm db:seed` on the hosted database.
 5. **Set the read-only URL** on `civic-ledger-dev-web` → Environment:
-   `DATABASE_URL_READONLY` = internal URL for `civic_web` with `sslmode=require`.
+   `DATABASE_URL_READONLY` = internal URL for `civic_web` ending
+   `?uselibpqcompat=true&sslmode=require` (TLS note above). After the deploy, check
+   that `/api/health` reports the database as `ok`, not just that `/api/live` is 200.
    Check the access pair is still there. Then Manual Deploy → the exact commit.
 6. **Check the gate.** Without credentials: `/api/live` → 200, `/api/health` → 200
    (degraded is fine before ingest), `/` → 401 with a sign-in prompt. With
@@ -142,8 +152,10 @@ can do. Commands and refusals are those of DEPLOY_RENDER steps 7 to 10.
    same region and PostgreSQL 17, smallest paid plan, closed except your IP. Do not
    migrate it. Set `RESTORE_DATABASE_URL` to its owner login.
 3. Preview: `pnpm exec tsx scripts/backup/cli.ts restore --manifest
-   daily/<archive>.manifest.json --target-database <recovery-db-name>`. It checks the
-   manifest and target name and does not connect.
+   daily/<archive>.manifest.json --target-database <dbname>`, where `<dbname>` is the
+   database name in `RESTORE_DATABASE_URL` (the path after the host), which Render may
+   generate differently from the dashboard resource name. It checks the manifest and
+   target name and does not connect.
 4. Execute: add `--execute --report restore-report.json` (keep the report outside
    the checkout). It refuses a non-empty target. The rollback covers the restore
    transaction only: the comparison runs after the restore has committed. If the
@@ -152,7 +164,7 @@ can do. Commands and refusals are those of DEPLOY_RENDER steps 7 to 10.
    retry against it is refused. Keep the terminal output, then either inspect that
    database or delete it and restore into a new empty one. (Writing the report on a
    failed comparison is a tracked follow-up.)
-5. Read the report's comparison. Write down data size, backup minutes and restore
+5. If the restore succeeded, read the report's comparison. Either way, write down data size, backup minutes and restore
    minutes against the targets RPO 24 h and RTO 4 h.
 6. Delete the recovery database in the dashboard when finished (owner action).
 

@@ -136,8 +136,10 @@ in transaction mode (the advisory-lock connection must bypass a transaction pool
 point ingest's `DATABASE_URL` at the direct endpoint).
 
 **TLS to the database.** `pg` reads `sslmode` from the connection string. For a managed
-or remote Postgres use `?sslmode=verify-full` (the host's CA must be trusted by Node);
-`require` encrypts without verifying the server. There is no separate app switch.
+or remote Postgres use `?sslmode=verify-full` (the host's CA must be trusted by Node).
+The pinned driver treats a bare `require` as `verify-full`; to encrypt without verifying
+the server (for example Render's self-signed internal endpoint) use
+`?uselibpqcompat=true&sslmode=require`. There is no separate app switch.
 
 **Timeouts.** Web and MCP statements are cancelled after 15 s (`57014`); ingest
 statements after 10 minutes, so a hung statement cannot hold the source lock forever.
