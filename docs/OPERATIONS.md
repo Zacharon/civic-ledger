@@ -139,7 +139,9 @@ point ingest's `DATABASE_URL` at the direct endpoint).
 or remote Postgres use `?sslmode=verify-full` (the host's CA must be trusted by Node).
 The pinned driver treats a bare `require` as `verify-full`; to encrypt without verifying
 the server (for example Render's self-signed internal endpoint) use
-`?uselibpqcompat=true&sslmode=require`. There is no separate app switch.
+`?uselibpqcompat=true&sslmode=require`. That parameter is for the Node driver only:
+`psql`, `pg_dump` and `pg_restore` (libpq) reject it, so give them the same URL with just
+`?sslmode=require`, which libpq treats as encrypt-without-verify. There is no separate app switch.
 
 **Timeouts.** Web and MCP statements are cancelled after 15 s (`57014`); ingest
 statements after 10 minutes, so a hung statement cannot hold the source lock forever.

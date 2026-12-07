@@ -70,7 +70,9 @@ which rejects the self-signed certificate Render uses on internal connections: t
 web would start and `/api/live` would answer, but every read would fail. For the
 internal URL, append `?uselibpqcompat=true&sslmode=require`. That encrypts the
 connection without authenticating the server certificate, which is the guarantee
-Render offers on its private network. For the external URL used from your machine,
+Render offers on its private network. The
+`uselibpqcompat` parameter is for Node only; `psql` rejects it, so never paste this
+URL into `psql`. For the external URL used from your machine,
 `sslmode=verify-full` works if Node trusts Render's external certificate.
 
 ### Set only in the owner's shell for one operator step
