@@ -96,9 +96,10 @@ resources, or hold the secrets.
    Review the two resources and their plans. Render asks for the three `sync: false`
    values now, and only now:
    - `SITE_ACCESS_USER` and `SITE_ACCESS_PASSWORD`: enter the real values.
-   - `DATABASE_URL_READONLY`: the `civic_web` login does not exist yet. Leave it
-     empty if the form allows; otherwise enter `postgresql://pending.invalid/pending`.
-     Never enter the owner URL. With either, the web starts but every database read
+   - `DATABASE_URL_READONLY`: the `civic_web` login does not exist yet. Enter the
+     placeholder `postgresql://pending.invalid/pending`; do not leave it blank, because
+     a production web process refuses to start without it. Never enter the owner URL.
+     With the placeholder the web starts, `/api/live` answers, and every database read
      fails until step 5.
    Create the Blueprint. Then open the Blueprint's **Settings** and set **Auto Sync**
    to **No**, so later pushes to `main` never change these resources without a
@@ -146,9 +147,11 @@ can do. Commands and refusals are those of DEPLOY_RENDER steps 7 to 10.
 4. Execute: add `--execute --report restore-report.json` (keep the report outside
    the checkout). It refuses a non-empty target. The rollback covers the restore
    transaction only: the comparison runs after the restore has committed. If the
-   comparison fails, the recovery database stays populated and a retry will refuse
-   it. Read the report, then either inspect that database or delete it and restore
-   into a new empty one.
+   comparison fails, the command exits with `restore integrity comparison failed (N
+   mismatches)` and **writes no report**; the recovery database stays populated and a
+   retry against it is refused. Keep the terminal output, then either inspect that
+   database or delete it and restore into a new empty one. (Writing the report on a
+   failed comparison is a tracked follow-up.)
 5. Read the report's comparison. Write down data size, backup minutes and restore
    minutes against the targets RPO 24 h and RTO 4 h.
 6. Delete the recovery database in the dashboard when finished (owner action).

@@ -53,13 +53,20 @@ export function forcePrivateCaching(response) {
   response.setHeader = (name, value) =>
     setHeader(name, isCacheControl(name) ? PRIVATE_CACHE_CONTROL : value);
   response.writeHead = (status, ...rest) => {
-    const headers = rest.at(-1);
+    // Rewrite a copy: callers may pass frozen or shared header objects.
+    const last = rest.length - 1;
+    const headers = rest[last];
     if (Array.isArray(headers)) {
-      for (let i = 0; i + 1 < headers.length; i += 2)
-        if (isCacheControl(headers[i])) headers[i + 1] = PRIVATE_CACHE_CONTROL;
+      rest[last] = headers.map((value, i) =>
+        i % 2 === 1 && isCacheControl(headers[i - 1]) ? PRIVATE_CACHE_CONTROL : value,
+      );
     } else if (headers && typeof headers === 'object') {
-      for (const name of Object.keys(headers))
-        if (isCacheControl(name)) headers[name] = PRIVATE_CACHE_CONTROL;
+      rest[last] = Object.fromEntries(
+        Object.entries(headers).map(([name, value]) => [
+          name,
+          isCacheControl(name) ? PRIVATE_CACHE_CONTROL : value,
+        ]),
+      );
     }
     setHeader('cache-control', PRIVATE_CACHE_CONTROL);
     return writeHead(status, ...rest);

@@ -103,6 +103,16 @@ describe('private-site caching', () => {
       } else if (request.url === '/object') {
         response.writeHead(200, { 'Cache-Control': 'public, s-maxage=300' });
         response.end('b');
+      } else if (request.url === '/frozen') {
+        response.writeHead(
+          200,
+          'OK',
+          Object.freeze({ 'cache-control': 'public, max-age=60', 'content-type': 'text/plain' }),
+        );
+        response.end('e');
+      } else if (request.url === '/frozen-array') {
+        response.writeHead(200, Object.freeze(['Cache-Control', 'public, max-age=60']));
+        response.end('f');
       } else if (request.url === '/array') {
         response.writeHead(200, [
           'cache-control',
@@ -115,8 +125,10 @@ describe('private-site caching', () => {
     }, PRIVATE_ENV);
     const port = await listening(server);
     try {
-      for (const path of ['/set', '/object', '/array', '/none']) {
+      for (const path of ['/set', '/object', '/frozen', '/frozen-array', '/array', '/none']) {
+        // A frozen caller object must not turn a valid response into a 500.
         const result = await fetch(`http://127.0.0.1:${port}${path}`);
+        expect(result.status, path).toBe(200);
         expect(result.headers.get('cache-control'), path).toBe(PRIVATE_CACHE_CONTROL);
         await result.text();
       }
