@@ -111,7 +111,12 @@ describe('private-site caching', () => {
         );
         response.end('e');
       } else if (request.url === '/frozen-array') {
-        response.writeHead(200, Object.freeze(['Cache-Control', 'public, max-age=60']));
+        // Node's types take a mutable array; the freeze is the point of the test.
+        const frozen = Object.freeze([
+          'Cache-Control',
+          'public, max-age=60',
+        ]) as unknown as string[];
+        response.writeHead(200, frozen);
         response.end('f');
       } else if (request.url === '/array') {
         response.writeHead(200, [
