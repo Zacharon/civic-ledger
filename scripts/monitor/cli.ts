@@ -11,6 +11,7 @@ import {
   type ExistingIssue,
   expectedScopesFromEnv,
   issueDrafts,
+  monitorProbeHeaders,
   normalizeSources,
   type Observation,
   type Source,
@@ -40,12 +41,13 @@ async function main() {
       base.pathname !== '/'
     )
       throw new Error('CIVIC_SITE_URL must be an HTTPS origin without credentials');
+    const probeHeaders = monitorProbeHeaders(process.env);
     const probe = async (path: string) => {
       try {
         const response = await fetch(new URL(path, base), {
           signal: AbortSignal.timeout(10_000),
           redirect: 'error',
-          headers: { 'cache-control': 'no-cache' },
+          headers: probeHeaders,
         });
         const reader = response.body?.getReader();
         const chunks: Uint8Array[] = [];

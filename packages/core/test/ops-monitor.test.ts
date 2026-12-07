@@ -5,6 +5,7 @@ import {
   assess,
   digest,
   issueDrafts,
+  monitorProbeHeaders,
   normalizeSources,
   type Observation,
   SOURCE_POLICY,
@@ -157,5 +158,38 @@ describe('operator incident drafts', () => {
     expect(blueprint).toContain('autoDeployTrigger: off');
     expect(blueprint).toContain('connectionPool: none');
     expect(blueprint).toContain('ipAllowList: []');
+  });
+});
+
+describe('monitor probe headers', () => {
+  it('sends no credential for a public site', () => {
+    const headers = monitorProbeHeaders({});
+    expect(headers.get('authorization')).toBeNull();
+    expect(headers.get('cache-control')).toBe('no-cache');
+  });
+
+  it('sends HTTP Basic for a private site when both values are set', () => {
+    const headers = monitorProbeHeaders({
+      CIVIC_SITE_ACCESS_USER: 'monitor',
+      CIVIC_SITE_ACCESS_PASSWORD: 'sixteen-chars-pw',
+    });
+    expect(headers.get('authorization')).toBe(
+      `Basic ${Buffer.from('monitor:sixteen-chars-pw').toString('base64')}`,
+    );
+  });
+
+  it('refuses half a credential pair without echoing the value', () => {
+    for (const env of [
+      { CIVIC_SITE_ACCESS_USER: 'monitor' },
+      { CIVIC_SITE_ACCESS_PASSWORD: 'sixteen-chars-pw' },
+      { CIVIC_SITE_ACCESS_USER: 'a:b', CIVIC_SITE_ACCESS_PASSWORD: 'sixteen-chars-pw' },
+    ]) {
+      expect(() => monitorProbeHeaders(env)).toThrow(/CIVIC_SITE_ACCESS_USER/);
+      try {
+        monitorProbeHeaders(env);
+      } catch (error) {
+        expect(String(error)).not.toContain('sixteen-chars-pw');
+      }
+    }
   });
 });

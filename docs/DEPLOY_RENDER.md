@@ -6,6 +6,9 @@ package. P4, hosted recovery, live notification delivery and owner acceptance re
 **NOT RUN**. Local synthetic evidence is in
 [ops-launch-20261018.md](evidence/ops-launch-20261018.md).
 
+A private **dev** environment comes first: [RENDER_DEV.md](RENDER_DEV.md) and
+`render.dev.yaml` (prepared 2026-12-07, also not provisioned).
+
 ## Decisions embodied in the package
 
 - One paid native Node 24 web process and paid managed PostgreSQL 17 in Virginia.
