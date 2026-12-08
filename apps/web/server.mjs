@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { requestIdFrom } from './src/server/api/request-id.ts';
+import { loadSiteAccessConfig, siteAccessProblem } from './src/server/site-access.ts';
 
 function integer(env, name, fallback) {
   const value = env[name] === undefined ? fallback : Number(env[name]);
@@ -38,9 +39,45 @@ export function loadServerAddress(args = process.argv.slice(2), env = process.en
   return { port, hostname: values.hostname ?? env.HOSTNAME ?? '0.0.0.0' };
 }
 
+export const PRIVATE_CACHE_CONTROL = 'private, no-store';
+
+/**
+ * On a private site (`SITE_ACCESS=private`) every response is for one signed-in viewer, so
+ * no shared cache may keep it, whatever cache policy the route chose for the public site.
+ * Applied at the socket boundary so route handlers cannot override it.
+ */
+export function forcePrivateCaching(response) {
+  const setHeader = response.setHeader.bind(response);
+  const writeHead = response.writeHead.bind(response);
+  const isCacheControl = (name) => String(name).toLowerCase() === 'cache-control';
+  response.setHeader = (name, value) =>
+    setHeader(name, isCacheControl(name) ? PRIVATE_CACHE_CONTROL : value);
+  response.writeHead = (status, ...rest) => {
+    // Rewrite a copy: callers may pass frozen or shared header objects.
+    const last = rest.length - 1;
+    const headers = rest[last];
+    if (Array.isArray(headers)) {
+      rest[last] = headers.map((value, i) =>
+        i % 2 === 1 && isCacheControl(headers[i - 1]) ? PRIVATE_CACHE_CONTROL : value,
+      );
+    } else if (headers && typeof headers === 'object') {
+      rest[last] = Object.fromEntries(
+        Object.entries(headers).map(([name, value]) => [
+          name,
+          isCacheControl(name) ? PRIVATE_CACHE_CONTROL : value,
+        ]),
+      );
+    }
+    setHeader('cache-control', PRIVATE_CACHE_CONTROL);
+    return writeHead(status, ...rest);
+  };
+  setHeader('cache-control', PRIVATE_CACHE_CONTROL);
+}
+
 /** A small native Node boundary; Next continues to own routing and all application rules. */
 export function createBoundedServer(handler, env = process.env) {
   const timeouts = loadServerTimeouts(env);
+  const privateSite = loadSiteAccessConfig(env).mode !== 'public';
   const server = createServer(
     {
       headersTimeout: timeouts.headersTimeout,
@@ -57,6 +94,7 @@ export function createBoundedServer(handler, env = process.env) {
       );
       request.headers['x-request-id'] = requestId;
       response.setHeader('x-request-id', requestId);
+      if (privateSite) forcePrivateCaching(response);
       const timer = setTimeout(() => {
         // End the response even if a read keeps producing chunks; inactivity alone is insufficient.
         if (!response.headersSent) {
@@ -92,6 +130,16 @@ export function createBoundedServer(handler, env = process.env) {
 
 async function main() {
   process.env.NODE_ENV ??= 'production';
+  // Refuse before binding the port: a broken private-site gate must never serve requests.
+  const accessProblem = siteAccessProblem(process.env);
+  if (accessProblem !== null) {
+    process.stderr.write(
+      `${JSON.stringify({ level: 'fatal', msg: 'refusing to start: site access configuration', err: accessProblem })}
+`,
+    );
+    process.exitCode = 1;
+    return;
+  }
   const { port, hostname } = loadServerAddress();
   const { default: next } = await import('next');
   const app = next({

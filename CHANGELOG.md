@@ -9,6 +9,11 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 ### Added
 
+- Hosted dev environment preparation (D5, A99): `render.dev.yaml` (private dev web and
+  database, separate names from production), [RENDER_DEV.md](docs/RENDER_DEV.md) with the
+  environment-variable list, owner steps, restore drill and alert test; an optional
+  `SITE_ACCESS=private` HTTP Basic gate with noindex that keeps the health probes open;
+  monitor credentials for a private site; Blueprint invariant tests for both Blueprints.
 - Official member portraits (A81-A85): ingest source `member-photos` (public-domain GPO Member
   Guide photos via unitedstates/images, self-hosted in `person_portrait`, migration 0007),
   `people.portrait@1` (binary public read; file over HTTP, image block over MCP),

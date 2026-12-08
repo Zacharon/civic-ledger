@@ -144,6 +144,29 @@ const SCOPE_PATTERN = /^(all|congress:\d{1,3}|cycle:\d{4})$/;
  * (`scripts/monitor/ingest-runner.ts` uses the same variables). Invalid or missing values
  * leave that source on source-level freshness.
  */
+/**
+ * Request headers for the monitor's HTTP probes. A private deployment (`SITE_ACCESS=private`,
+ * docs/RENDER_DEV.md) answers `/api/v1/sources.status` only with credentials, so the monitor
+ * sends HTTP Basic when both `CIVIC_SITE_ACCESS_USER` and `CIVIC_SITE_ACCESS_PASSWORD` are set.
+ * Half a pair is a configuration error. The credential goes only into this header, never
+ * into observations, drafts or the digest.
+ */
+export function monitorProbeHeaders(env: Record<string, string | undefined>): Headers {
+  const headers = new Headers({ 'cache-control': 'no-cache' });
+  const user = env.CIVIC_SITE_ACCESS_USER ?? '';
+  const password = env.CIVIC_SITE_ACCESS_PASSWORD ?? '';
+  if (!user && !password) return headers;
+  if (!user || !password || user.includes(':'))
+    throw new Error(
+      'set both CIVIC_SITE_ACCESS_USER (without ":") and CIVIC_SITE_ACCESS_PASSWORD, or neither',
+    );
+  headers.set(
+    'authorization',
+    `Basic ${Buffer.from(`${user}:${password}`, 'utf8').toString('base64')}`,
+  );
+  return headers;
+}
+
 export function expectedScopesFromEnv(
   env: Record<string, string | undefined>,
 ): Record<string, string> {

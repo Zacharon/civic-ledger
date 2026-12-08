@@ -45,6 +45,9 @@ Related: [API.md](API.md) (contract), [ARCHITECTURE.md](ARCHITECTURE.md) section
 | `HTTP_INACTIVITY_TIMEOUT_MS` | 30000 | Close an inactive socket |
 | `HTTP_KEEP_ALIVE_TIMEOUT_MS` | 5000 | Idle keep-alive budget |
 | `HTTP_RESPONSE_TIMEOUT_MS` | 25000 | Absolute response deadline: 503 before headers, otherwise close the stream |
+| `SITE_ACCESS` | unset = `public` | `private` puts every page and API call behind HTTP Basic credentials, except `/api/live` and `/api/health`, sends `X-Robots-Tag: noindex` and forces `Cache-Control: private, no-store` on every response. For the hosted dev environment ([RENDER_DEV.md](RENDER_DEV.md)); production stays public. Any other value, or a missing or short pair, refuses startup before the port is bound |
+| `SITE_ACCESS_USER` | unset | Private-mode user name (non-empty, no `:`) |
+| `SITE_ACCESS_PASSWORD` | unset | Private-mode password, at least 16 characters; secret store only. Missing or short with `SITE_ACCESS=private` refuses startup |
 
 Secrets are environment-only; `.env*` is gitignored and CI runs a full-history secret scan
 (`secret-scan` job: pinned gitleaks CLI over every fetched commit). A finding that review
@@ -133,8 +136,12 @@ in transaction mode (the advisory-lock connection must bypass a transaction pool
 point ingest's `DATABASE_URL` at the direct endpoint).
 
 **TLS to the database.** `pg` reads `sslmode` from the connection string. For a managed
-or remote Postgres use `?sslmode=verify-full` (the host's CA must be trusted by Node);
-`require` encrypts without verifying the server. There is no separate app switch.
+or remote Postgres use `?sslmode=verify-full` (the host's CA must be trusted by Node).
+The pinned driver treats a bare `require` as `verify-full`; to encrypt without verifying
+the server (for example Render's self-signed internal endpoint) use
+`?uselibpqcompat=true&sslmode=require`. That parameter is for the Node driver only:
+`psql`, `pg_dump` and `pg_restore` (libpq) reject it, so give them the same URL with just
+`?sslmode=require`, which libpq treats as encrypt-without-verify. There is no separate app switch.
 
 **Timeouts.** Web and MCP statements are cancelled after 15 s (`57014`); ingest
 statements after 10 minutes, so a hung statement cannot hold the source lock forever.

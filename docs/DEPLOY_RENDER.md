@@ -6,6 +6,9 @@ package. P4, hosted recovery, live notification delivery and owner acceptance re
 **NOT RUN**. Local synthetic evidence is in
 [ops-launch-20261018.md](evidence/ops-launch-20261018.md).
 
+A private **dev** environment comes first: [RENDER_DEV.md](RENDER_DEV.md) and
+`render.dev.yaml` (prepared 2026-12-07, also not provisioned).
+
 ## Decisions embodied in the package
 
 - One paid native Node 24 web process and paid managed PostgreSQL 17 in Virginia.
@@ -74,8 +77,10 @@ cannot be recovered by the application.
    PostgreSQL17 using the full hostname. Keep credentials in environment variables
    or the secret manager, never pasted into logs, shell history, screenshots or git.
    Use the internal endpoint from same-region Render services. Render documents
-   self-signed TLS internally: `sslmode=require` encrypts there; `verify-full` is
-   suitable for externally trusted certificates after checking the client's trust.
+   self-signed TLS internally. The pinned `pg` driver treats a bare `sslmode=require`
+   as `verify-full`, which rejects that certificate; for internal Node connections use
+   `uselibpqcompat=true&sslmode=require` (encrypts, does not authenticate the server).
+   `verify-full` suits externally trusted certificates after checking the client's trust.
 3. From the reviewed checkout, set `DATABASE_URL` privately to the schema-owner login
    and run `pnpm db:migrate`. Apply `scripts/db/roles.sql` as that same schema owner.
    Create `civic_web` in `civic_readonly` and `civic_loader` in `civic_ingest` with

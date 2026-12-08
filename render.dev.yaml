@@ -1,0 +1,62 @@
+# Hosted DEV environment. Prepared configuration only: creating or syncing this Blueprint
+# provisions paid services. Owner signs in to Render and creates it with Blueprint path
+# `render.dev.yaml` (docs/RENDER_DEV.md). Production stays `render.yaml`, still gated.
+# Private by default: SITE_ACCESS=private puts every page and API call behind HTTP Basic
+# credentials, except /api/live and /api/health, and marks responses noindex.
+services:
+  - type: web
+    name: civic-ledger-dev-web
+    runtime: node
+    region: virginia
+    plan: 0.5c-512mb
+    numInstances: 1
+    autoDeployTrigger: off
+    buildCommand: npm install --global pnpm@11.13.1 && pnpm install --frozen-lockfile --prod=false && pnpm --filter @civic-ledger/web build
+    startCommand: pnpm --filter @civic-ledger/web start
+    # /api/live is never rate limited, so public traffic on the shared bucket cannot fail
+    # the platform probe. Readiness (/api/health) is watched by the monitor instead.
+    healthCheckPath: /api/live
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - key: NODE_VERSION
+        value: "24.21.0"
+      - key: NODE_ENV
+        value: production
+      - key: HOSTNAME
+        value: 0.0.0.0
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Only the civic_web login, after manual migrations + roles.sql. Never fromDatabase:
+      # that would inject the schema-owner credential into the web process.
+      - key: DATABASE_URL_READONLY
+        sync: false
+      - key: DB_POOL_MAX
+        value: "3"
+      - key: RATE_LIMIT_SINGLE_BUCKET
+        value: "1"
+      - key: DB_STATEMENT_TIMEOUT_MS
+        value: "15000"
+      - key: DB_LOCK_TIMEOUT_MS
+        value: "30000"
+      - key: SITE_ACCESS
+        value: private
+      - key: SITE_ACCESS_USER
+        sync: false
+      # At least 16 characters; generate it, store it in the owner's password manager.
+      - key: SITE_ACCESS_PASSWORD
+        sync: false
+databases:
+  - name: civic-ledger-dev-db
+    region: virginia
+    # Smallest paid plan (backups, no 30-day expiry). Raise to 0.5c-1g if a full
+    # ingest's read-model refresh is killed or exceeds its deadline.
+    plan: 0.1c-256mb
+    databaseName: civic_ledger_dev
+    user: civic_dev_owner
+    postgresMajorVersion: "17"
+    diskSizeGB: 10
+    connectionPool: none
+    # Closed externally. Add only the owner's fixed IP during setup.
+    ipAllowList: []
+previews:
+  generation: off
