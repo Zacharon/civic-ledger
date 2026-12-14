@@ -4,13 +4,13 @@ Tabulist is a non-partisan record of U.S. members of Congress and federal candid
 
 The repository, package names (`@civic-ledger/*`) and database identifiers keep the earlier name, Civic Ledger ([docs/DECISIONS.md](docs/DECISIONS.md) D4).
 
-## Live demo
+## Live site
 
-**[Open the demo](https://civic-ledger-amber.vercel.app)** (fictional data)
+**[Open Tabulist](https://civic-ledger-amber.vercel.app)** (public beta)
 
-The demo runs on fictional people. The members, states, dollar amounts, votes, scores and promises in it are invented and describe no real person, and a banner on every page says so. Its source links point to placeholder addresses at example.org. It shows how the site works; it is not a record of real officeholders. See [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md) for how it is built.
+The site serves real public records: current members of Congress, their roll-call votes, FEC campaign money and outside spending, bills, district maps and official portraits. Each production build loads them from the official sources listed below and ships them inside the deployment; a banner on every page gives the date they were loaded, and every figure links to its source. It runs on the free Vercel plan with no database server. See [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md) for how it is built and refreshed. A fictional-data demo build (`pnpm demo:build`) is still available for showing the site without real records.
 
-![Tabulist demo home page with the demo-data banner](docs/images/demo-home.png)
+![Tabulist home page with the public-beta banner, on records loaded 2026-12-14](docs/images/site-home.png)
 
 ## What it does
 

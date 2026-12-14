@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle as drizzlePg, type NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -17,7 +17,12 @@ export interface PgPoolSettings {
 }
 
 export type DbConfig =
-  | { kind: 'pglite'; dataDir?: string }
+  /**
+   * PGlite on a data directory, in memory without one, or in memory loaded from `archive`: a
+   * gzipped data-directory tarball (`PGlite.dumpDataDir('gzip')`), as the public bundled-data
+   * builds ship it. Writes to an archive-loaded database stay in memory.
+   */
+  | { kind: 'pglite'; dataDir?: string; archive?: string }
   | ({ kind: 'pg'; url: string; onError?: (error: Error) => void } & Partial<PgPoolSettings> &
       Pick<PgPoolSettings, 'poolMax'>);
 
@@ -88,11 +93,20 @@ function logPoolError(error: Error): void {
   }
 }
 
-/** PGlite without `dataDir` is in-memory (tests). PGlite is a single in-process connection. */
+/**
+ * PGlite without `dataDir` is in-memory (tests), or loaded from `archive`. PGlite is a single
+ * in-process connection.
+ */
 export function createDb(config: DbConfig): DbHandle {
   if (config.kind === 'pglite') {
+    if (config.dataDir && config.archive)
+      throw new Error('A PGlite database takes a data directory or an archive, not both.');
     if (config.dataDir) mkdirSync(config.dataDir, { recursive: true });
-    const client = config.dataDir ? new PGlite(config.dataDir) : new PGlite();
+    const client = config.archive
+      ? new PGlite({ loadDataDir: new Blob([readFileSync(config.archive)]) })
+      : config.dataDir
+        ? new PGlite(config.dataDir)
+        : new PGlite();
     // UTC on both engines (the pool below pins it too): `current_date` decides who is currently
     // serving, and PGlite otherwise follows the host's zone. One in-order connection, so this
     // runs before any query. A failure here (a broken data dir) comes back on the first real

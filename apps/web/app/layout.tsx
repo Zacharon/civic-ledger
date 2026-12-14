@@ -5,7 +5,7 @@ import { DemoBanner } from '@/components/demo-banner';
 import { NavigationProgress } from '@/components/navigation-progress';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { DEMO_BUILD } from '@/lib/demo';
+import { BUNDLED_DATA } from '@/lib/demo';
 import { instrumentSans, newsreader } from './fonts';
 import './globals.css';
 
@@ -13,8 +13,9 @@ export const metadata: Metadata = {
   title: { default: 'Tabulist', template: '%s · Tabulist' },
   description:
     'Campaign money, roll-call votes, independent scores, promises and platforms for U.S. members of Congress, with every number linked to its source.',
-  // The demo's invented records must not show up in search results as if they were real.
-  ...(DEMO_BUILD ? { robots: { index: false, follow: false } } : {}),
+  // The demo's invented records must not show up in search results as if they were real; the
+  // public snapshot stays unindexed until it has its own domain (D4).
+  ...(BUNDLED_DATA !== null ? { robots: { index: false, follow: false } } : {}),
 };
 
 export const viewport: Viewport = {

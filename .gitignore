@@ -9,8 +9,8 @@ coverage/
 !.env.example
 data/raw/
 .pglite/
-apps/web/demo-db/
-apps/web/demo-db.manifest.json
+apps/web/bundle-db.tar.gz
+apps/web/bundle-db.json
 *.log
 .DS_Store
 test-results/

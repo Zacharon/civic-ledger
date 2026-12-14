@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { DEMO_BUILD } from './src/lib/demo';
+import { BUNDLED_DATA } from './src/lib/demo';
 import { REQUEST_ID_HEADER } from './src/server/api/request-id';
 import { apiGuard } from './src/server/api/runtime';
 import {
@@ -31,9 +31,13 @@ export async function proxy(request: NextRequest): Promise<Response> {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   for (const [name, value] of result.responseHeaders) response.headers.set(name, value);
   for (const [name, value] of access.responseHeaders) response.headers.set(name, value);
-  // API readers never see the page banner; the demo marks every response instead.
-  if (DEMO_BUILD) {
-    response.headers.set('x-civic-ledger-data', 'fictional-demo');
+  // API readers never see the page banner; a bundled-data build marks every response instead.
+  // The snapshot stays out of search indexes until it has its own domain (D4, docs/DEPLOY_VERCEL.md).
+  if (BUNDLED_DATA !== null) {
+    response.headers.set(
+      'x-civic-ledger-data',
+      BUNDLED_DATA === 'demo' ? 'fictional-demo' : 'public-snapshot',
+    );
     response.headers.set('x-robots-tag', NOINDEX_VALUE);
   }
   return response;
