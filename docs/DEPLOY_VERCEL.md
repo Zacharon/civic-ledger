@@ -43,6 +43,7 @@ It exists so people can see how the site works. Owner approval for this deployme
 | Build command | `pnpm --workspace-root run demo:build` (from `apps/web/vercel.json`) |
 | Node.js | 24.x |
 | Preview deployments | Off (a project setting, not in `vercel.json`) |
+| Ignored build step | `test ! -f vercel.json`: a commit without `apps/web/vercel.json` (anything before the demo build) is skipped, so it cannot replace the demo with a build that has no data |
 
 Environment variables (none are secret):
 
@@ -58,11 +59,14 @@ project. The demo build refuses the first two.
 
 At build time the seed is written to `apps/web/demo-db` (about 45 MB) with a manifest of its
 directories and files (`apps/web/demo-db.manifest.json`, version 1); both are traced into the server
-functions (`outputFileTracingIncludes` in `next.config.ts`). Function files are read-only on
+functions (`outputFileTracingIncludes` in `next.config.ts`). A Vercel function starts in the
+deployment root, so the server looks for the manifest in the working directory and then in
+`apps/web` under it. Function files are read-only on
 Vercel, and tracing copies files but not directories (Postgres needs its empty ones), so each
 server process rebuilds the directory under the OS temp directory from the manifest on first
-use, checks every file's size, and opens PGlite there. A missing or truncated file stops the
-server at startup with a clear message. A cold start pays for the copy; later requests in the
+use, checks every file's size, and opens PGlite there. A missing or truncated file fails the
+first read with a clear message. The startup check on a demo build covers only the database
+URLs, because it also runs in the proxy function, which reads no data and has no copy. A cold start pays for the copy; later requests in the
 same process reuse it. Copies left in the temp directory by ended processes are not removed
 by the app; on Vercel the function's temp storage goes away with the instance.
 

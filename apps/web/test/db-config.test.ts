@@ -80,6 +80,21 @@ describe('demo build database', () => {
     }
   });
 
+  it('lets a function without the bundle start; the first read reports a missing bundle', () => {
+    const cwd = process.cwd();
+    const empty = mkdtempSync(join(tmpdir(), 'civic-demo-proxy-'));
+    made.push(empty);
+    process.chdir(empty);
+    try {
+      expect(checkWebDbConfig({ NODE_ENV: 'production' }, true)).toBeNull();
+      expect(() => webDbConfig({ NODE_ENV: 'production' }, true)).toThrow(
+        'database manifest is missing',
+      );
+    } finally {
+      process.chdir(cwd);
+    }
+  });
+
   it('rebuilds a writable per-process copy from the manifest, once', () => {
     const { source, manifest } = bundledDemoDb();
     const copy = demoDataDir(source, manifest);

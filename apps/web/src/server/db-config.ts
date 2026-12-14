@@ -92,11 +92,8 @@ export function demoDataDir(
  */
 export function webDbConfig(env: Env = process.env, demo: boolean = DEMO_BUILD): DbConfig {
   if (demo) {
-    for (const name of ['DATABASE_URL', 'DATABASE_URL_READONLY']) {
-      if (env[name]?.trim()) {
-        throw new Error(`${name} is set on a demo build. The demo reads only its fictional data.`);
-      }
-    }
+    const problem = demoUrlProblem(env);
+    if (problem !== null) throw new Error(problem);
     return { kind: 'pglite', dataDir: demoDataDir() };
   }
   const fromEnv = dbConfigFromEnv(env, { readOnly: true });
@@ -105,8 +102,23 @@ export function webDbConfig(env: Env = process.env, demo: boolean = DEMO_BUILD):
   return { kind: 'pglite', dataDir: dataDir ? resolve(dataDir) : defaultPgliteDir() };
 }
 
-/** The startup check: null when the server may start, else the reason it must not. */
+/** A demo build reads only its bundled fictional data: any database URL is refused. */
+function demoUrlProblem(env: Env): string | null {
+  for (const name of ['DATABASE_URL', 'DATABASE_URL_READONLY']) {
+    if (env[name]?.trim())
+      return `${name} is set on a demo build. The demo reads only its fictional data.`;
+  }
+  return null;
+}
+
+/**
+ * The startup check: null when the server may start, else the reason it must not. On a demo
+ * build it checks only the database URLs: the startup check also runs in functions that read
+ * no data (the Vercel proxy function has no copy of the bundle), so a missing or truncated
+ * bundle is reported by the first read instead (`demoDataDir`).
+ */
 export function checkWebDbConfig(env: Env, demo: boolean = DEMO_BUILD): string | null {
+  if (demo) return demoUrlProblem(env);
   try {
     webDbConfig(env, demo);
     return null;
