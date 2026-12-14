@@ -11,9 +11,19 @@ import {
   signManifest,
   verifyManifest,
 } from '../../../scripts/backup/archive';
-import { executeRetention, restoreBackup, retentionPlan } from '../../../scripts/backup/cli';
+import {
+  executeRetention,
+  RestoreComparisonError,
+  restoreBackup,
+  retentionPlan,
+  runRestoreCommand,
+} from '../../../scripts/backup/cli';
 import { archiveRaw, restoreRaw, verifyRawManifest } from '../../../scripts/backup/raw';
-import { type BackupRecord, compareRecords } from '../../../scripts/backup/record';
+import {
+  type BackupRecord,
+  type CompareResult,
+  compareRecords,
+} from '../../../scripts/backup/record';
 import { persistentRawRoot, pgEnvironment } from '../../../scripts/backup/safety';
 import { createStore, type Store } from '../../../scripts/backup/storage';
 
@@ -270,5 +280,78 @@ describe('authenticated backup and bounded recovery', () => {
     await expect(createStore({ BACKUP_LOCAL_DIR: path, BACKUP_S3_BUCKET: 'same' })).rejects.toThrow(
       'exactly one',
     );
+  });
+});
+
+describe('restore command report', () => {
+  const options = {
+    store: {} as Store,
+    secret,
+    targetUrl: 'postgres://local:synthetic@127.0.0.1:1/restore_test',
+    expectedDatabase: 'restore_test',
+    manifestKey: 'daily/x.manifest.json',
+    execute: true,
+  };
+  function comparison(passed: boolean): CompareResult {
+    return {
+      recordDate: '2026-12-01',
+      drillDate: '2026-12-01',
+      sameDate: true,
+      exclusions: [],
+      refreshedViews: [],
+      mismatches: passed ? [] : [{ item: 'table person rows', recorded: 10, current: 9 }],
+      passed,
+      timingsMs: { restoreTotal: 5 },
+    };
+  }
+
+  it('writes --report before rethrowing a failed comparison', async () => {
+    const reportPath = join(await root(), 'restore-report.json');
+    const out: string[] = [];
+    const failure = new RestoreComparisonError(comparison(false));
+    await expect(
+      runRestoreCommand(
+        { ...options, reportPath },
+        { restore: async () => Promise.reject(failure), write: (t) => out.push(t) },
+      ),
+    ).rejects.toBe(failure);
+    expect(failure.message).toBe('restore integrity comparison failed (1 mismatches)');
+    const written = JSON.parse(await readFile(reportPath, 'utf8'));
+    expect(written).toEqual({ mode: 'executed', report: comparison(false) });
+    expect(out.join('')).toContain('Restore comparison: FAIL');
+    expect(out.join('')).toContain('table person rows');
+  });
+
+  it('writes no report when the restore fails before a comparison exists', async () => {
+    const dir = await root();
+    const reportPath = join(dir, 'restore-report.json');
+    await expect(
+      runRestoreCommand(
+        { ...options, reportPath },
+        {
+          restore: async () => Promise.reject(new Error('restore target contains objects')),
+          write: () => undefined,
+        },
+      ),
+    ).rejects.toThrow('contains objects');
+    await expect(readFile(reportPath, 'utf8')).rejects.toThrow('ENOENT');
+  });
+
+  it('writes the report and summary on success and the preview line otherwise', async () => {
+    const reportPath = join(await root(), 'restore-report.json');
+    const out: string[] = [];
+    const executed = { mode: 'executed' as const, report: comparison(true) };
+    await runRestoreCommand(
+      { ...options, reportPath },
+      { restore: async () => executed, write: (t) => out.push(t) },
+    );
+    expect(JSON.parse(await readFile(reportPath, 'utf8'))).toEqual(executed);
+    expect(out.join('')).toContain('Restore comparison: PASS');
+    out.length = 0;
+    await runRestoreCommand(
+      { ...options, execute: false },
+      { restore: async () => ({ mode: 'preview' }), write: (t) => out.push(t) },
+    );
+    expect(out.join('')).toContain('PREVIEW: authenticated archive');
   });
 });

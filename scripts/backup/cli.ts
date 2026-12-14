@@ -17,6 +17,7 @@ import {
 } from './archive';
 import {
   type BackupRecord,
+  type CompareResult,
   compareAgainst,
   formatReport,
   RECORD_VERSION,
@@ -134,6 +135,52 @@ export async function retentionPlan(store: Store, secret: string): Promise<strin
   return remove;
 }
 
+/** The restore committed but its integrity comparison failed; `report` says what differed. */
+export class RestoreComparisonError extends Error {
+  constructor(readonly report: CompareResult) {
+    super(`restore integrity comparison failed (${report.mismatches.length} mismatches)`);
+    this.name = 'RestoreComparisonError';
+  }
+}
+
+type RestoreOptions = Parameters<typeof restoreBackup>[0];
+type RestoreResult = Awaited<ReturnType<typeof restoreBackup>>;
+
+/**
+ * The `restore` command: runs the restore, writes `--report` (also when the comparison
+ * fails, so the operator keeps the mismatches), prints the summary, then rethrows a failure.
+ */
+export async function runRestoreCommand(
+  options: RestoreOptions & { reportPath?: string },
+  io: {
+    restore?: (options: RestoreOptions) => Promise<RestoreResult>;
+    write?: (text: string) => void;
+  } = {},
+): Promise<RestoreResult> {
+  const { reportPath, ...restoreOptions } = options;
+  const restore = io.restore ?? restoreBackup;
+  const write = io.write ?? ((text: string) => process.stdout.write(text));
+  let result: RestoreResult;
+  try {
+    result = await restore(restoreOptions);
+  } catch (error) {
+    if (!(error instanceof RestoreComparisonError)) throw error;
+    const failed: RestoreResult = { mode: 'executed', report: error.report };
+    if (reportPath)
+      await writeFile(reportPath, `${JSON.stringify(failed, null, 2)}\n`, { mode: 0o600 });
+    write(`${formatReport(error.report)}\n`);
+    throw error;
+  }
+  if (reportPath)
+    await writeFile(reportPath, `${JSON.stringify(result, null, 2)}\n`, { mode: 0o600 });
+  write(
+    result.report
+      ? `${formatReport(result.report)}\n`
+      : 'PREVIEW: authenticated archive; separate target confirmed; no database effects\n',
+  );
+  return result;
+}
+
 export async function restoreBackup(options: {
   targetUrl: string;
   expectedDatabase: string;
@@ -232,10 +279,7 @@ export async function restoreBackup(options: {
       webBaseUrl: options.webBaseUrl,
     });
     report.timingsMs.restoreTotal = Math.round(performance.now() - started);
-    if (!report.passed)
-      throw new Error(
-        `restore integrity comparison failed (${report.mismatches.length} mismatches)`,
-      );
+    if (!report.passed) throw new RestoreComparisonError(report);
     return { mode: 'executed', report };
   } finally {
     await scratch.close();
@@ -286,7 +330,7 @@ async function main() {
     const targetUrl = process.env.RESTORE_DATABASE_URL;
     if (!targetUrl || !values.manifest || !values['target-database'])
       throw new Error('RESTORE_DATABASE_URL, --manifest and --target-database are required');
-    const result = await restoreBackup({
+    await runRestoreCommand({
       targetUrl,
       secret,
       store,
@@ -295,14 +339,8 @@ async function main() {
       execute: values.execute,
       pgRestore: process.env.PG_RESTORE,
       webBaseUrl: values['web-base-url'],
+      reportPath: values.report,
     });
-    if (values.report)
-      await writeFile(values.report, `${JSON.stringify(result, null, 2)}\n`, { mode: 0o600 });
-    process.stdout.write(
-      result.report
-        ? `${formatReport(result.report)}\n`
-        : 'PREVIEW: authenticated archive; separate target confirmed; no database effects\n',
-    );
   } else if (command === 'retention') {
     const keys = await retentionPlan(store, secret);
     if (values.execute) {
