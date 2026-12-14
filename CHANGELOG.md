@@ -46,6 +46,10 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 ### Changed
 
+- Product name is now Tabulist (D4). Page titles, header and footer wordmark, error page,
+  OpenAPI title, MCP instructions, private-site realm, methodology source names, the curated
+  source name and the dev seed map publisher say Tabulist. Repository, package, database and
+  infrastructure identifiers keep the `civic-ledger` codename.
 - An ingest load is one transaction; a failed or refused run changes nothing (A41).
 - In production the API and pages refuse traffic (503) unless `TRUSTED_PROXY_HEADER` is
   set or `RATE_LIMIT_SINGLE_BUCKET=1` acknowledges a single shared bucket (A43).

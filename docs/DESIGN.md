@@ -1,4 +1,4 @@
-# Design system: Civic Ledger
+# Design system: Tabulist
 
 Read this before any visual or UI decision in `apps/web`. Deviations need an entry in
 the decisions log at the bottom. Tokens live in `apps/web/app/globals.css`; components

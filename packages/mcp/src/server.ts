@@ -20,7 +20,7 @@ export const SERVER_NAME = 'civic-ledger';
 export const SERVER_VERSION = '0.0.0';
 
 const INSTRUCTIONS = [
-  'Civic Ledger: public money, votes, third-party scores, promises and platforms for U.S. officeholders.',
+  'Tabulist: public money, votes, third-party scores, promises and platforms for U.S. officeholders.',
   'All tools are read-only. Money is integer US cents; shares and rates are fractions in [0, 1]; null means no data, never zero.',
   'Every fact carries provenance (sourceId, sourceKey, retrievedAt); resolve sourceId with sources_status.',
   'Scores are attributed to a named publisher or framework and are never a default sort.',

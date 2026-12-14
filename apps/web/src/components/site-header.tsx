@@ -16,9 +16,9 @@ export function SiteHeader() {
         <Link
           href="/"
           className="inline-flex min-h-11 items-center gap-2 justify-self-start"
-          aria-label="Civic Ledger, home"
+          aria-label="Tabulist, home"
         >
-          <span className="wordmark">Civic Ledger</span>
+          <span className="wordmark">Tabulist</span>
           <span aria-hidden="true" className="mt-1.5 size-[7px] rounded-full bg-accent" />
         </Link>
         <NavLinks />

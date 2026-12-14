@@ -147,7 +147,7 @@ export function buildOpenApiDocument(): Json {
     openapi: '3.1.0',
     jsonSchemaDialect: JSON_SCHEMA_DIALECT,
     info: {
-      title: 'Civic Ledger public API',
+      title: 'Tabulist public API',
       version: '1',
       description:
         'Read-only, credential-free JSON API over the same capabilities as the web UI and the MCP server. ' +
