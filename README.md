@@ -1,21 +1,85 @@
 # Tabulist
 
-<!-- public-floorplan:start -->
-## Explore the architecture
+Tabulist is a non-partisan record of U.S. members of Congress and federal candidates. It puts campaign money, roll-call votes and voting-record positions in one sortable table, and links every number to the public record it came from. The same data is available to people in a web app and to programs through a JSON API and an MCP server. Attributed third-party scores, promises and platforms have a place in the table but no records yet (see below).
 
-[**Open the interactive Floorplan**](https://zacharon.github.io/Zacharon/floorplans/civic-ledger.html) · [Standalone HTML file](docs/floorplan.html)
+The repository, package names (`@civic-ledger/*`) and database identifiers keep the earlier name, Civic Ledger ([docs/DECISIONS.md](docs/DECISIONS.md) D4).
 
-A map of this repository's public source at `820d3bb4`. Public-source map; retained file set from the reviewed local map, refreshed against the public revision.
-<!-- public-floorplan:end -->
+## Live demo
 
-Tabulist (codename Civic Ledger) is a non-partisan site that combines public campaign money, votes, independent scores, promises and platforms for U.S. officeholders and candidates in one sortable table. Every number links to its primary source.
+**[Open the demo](https://civic-ledger-amber.vercel.app)** (fictional data)
 
-- Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Capability contract (human + agent): [docs/CAPABILITIES.md](docs/CAPABILITIES.md)
-- Decisions (incl. open owner decisions; the name is D4): [docs/DECISIONS.md](docs/DECISIONS.md)
-- Project state (vault): `40_Knowledge/Obsidian_Vault/01_PROJECTS/Civic_Ledger/`
+The demo runs on fictional people. The members, states, dollar amounts, votes, scores and promises in it are invented and describe no real person, and a banner on every page says so. Its source links point to placeholder addresses at example.org. It shows how the site works; it is not a record of real officeholders. See [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md) for how it is built.
 
-Status: build phase, not deployed. The repository, local folder, package names (`@civic-ledger/*`) and database identifiers keep the codename until the owner approves a rename (D4).
+![Tabulist demo home page with the demo-data banner](docs/images/demo-home.png)
+
+## What it does
+
+- **Explore**: one table of members with filters, sortable columns and a column picker. No default sort uses an ideological score.
+- **Member records**: money raised and spent, PAC and outside spending, roll-call votes and attendance, DW-NOMINATE position, career timeline, district map and official portrait, each with numbered source notes.
+- **Compare**: up to four members side by side.
+- **Races**: every FEC-registered House and Senate candidate for a cycle, with money totals and outside spending.
+- **Policy areas**: roll calls by Congress.gov policy area, with how each party voted.
+- **Frameworks**: opt-in alignment rules that name their author and show the numerator, denominator and bills behind each result.
+- **Sources**: per-source freshness and coverage, so gaps read as "No data" rather than zero.
+- **API and MCP**: the UI, `/api/v1` and the MCP server call the same capability registry in `packages/core`, so they return the same values. See [docs/API.md](docs/API.md).
+
+## Data sources
+
+The ingest adapters in `packages/ingest/src/adapters` load these public sources:
+
+| Source | What it supplies |
+|---|---|
+| [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators) | Members, terms, parties and identifiers (Bioguide, FEC, ICPSR) |
+| [Voteview](https://voteview.com/) | Roll calls, member votes and DW-NOMINATE scores |
+| [FEC bulk data](https://www.fec.gov/data/browse-data/) | Candidates, committees, totals, PAC contributions and independent expenditures |
+| [GovInfo BILLSTATUS](https://www.govinfo.gov/bulkdata/BILLSTATUS) | Bills, sponsors, policy areas and the roll calls tied to each bill |
+| [U.S. Census Bureau cartographic boundary files](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) | State and congressional district shapes |
+| [unitedstates/images](https://github.com/unitedstates/images) | Official member portraits (from the GPO Member Guide) |
+| [`data/curated`](data/curated/README.md) | Git-reviewed YAML: industry coding rules, policy-area vocabulary, and the format for promises, platforms and frameworks |
+
+Formats, licenses and quirks of each source are in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md). Individual donor names from FEC data are never shown (52 U.S.C. 30111(a)(4)); only aggregates are.
+
+## What is built and what is not
+
+Built:
+
+- Ingest for all seven sources above, with a run ledger, checksummed raw snapshots, a shrink guard that refuses truncated upstream files, and per-row provenance.
+- PostgreSQL schema and migrations (Drizzle), with a read-only database role for the web process.
+- The web app, `/api/v1` with an OpenAPI document, and a read-only MCP server.
+- Operator tooling for encrypted backups and restore previews.
+- Unit, Postgres and Playwright test suites (see Testing).
+
+Not built or not live:
+
+- **No hosted site on real data.** The only public deployment is the fictional demo above. Real data loads locally with `pnpm ingest all`. A production deployment on Render is prepared in [docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md) but not provisioned.
+- **No third-party scorecards.** Interest-group ratings are not ingested until each publisher grants permission ([docs/DECISIONS.md](docs/DECISIONS.md) D2). The only score in real data is Voteview's DW-NOMINATE.
+- **No curated promises, platforms or frameworks yet.** The schema, validator and loader exist; no records have been approved, so real data has no alignment results.
+- **No state legislators.** Federal offices only.
+
+## Develop
+
+Requires Node 24+ and pnpm 11 (`corepack enable`). No Docker: local and test databases are embedded Postgres (PGlite) under `.pglite/` unless `DATABASE_URL` is set.
+
+```sh
+pnpm install          # workspace deps (lockfile committed)
+pnpm db:migrate       # apply SQL migrations (PGlite at .pglite/dev, or DATABASE_URL)
+pnpm db:seed          # load the fictional dev dataset (refuses DATABASE_URL without --allow-postgres)
+pnpm --filter @civic-ledger/web dev   # web app on http://127.0.0.1:3000
+pnpm check            # lint + typecheck + test + build
+```
+
+To load real data instead of the fictional seed, run `pnpm ingest all` (operator guide: [docs/INGEST.md](docs/INGEST.md)). Other scripts: `pnpm db:generate` (Drizzle migration from schema changes), `pnpm curate:validate` (check `data/curated/**` YAML), `pnpm demo:build` (the demo build). Copy `.env.example` to `.env` for local overrides; never commit it.
+
+| Path | Holds |
+|---|---|
+| `packages/db` | Drizzle schema, SQL migrations, `person_card` read model, client factory, fictional dev seed |
+| `packages/core` | Capability registry and `dispatch`, zod schemas, curated-file schemas, `ingest.run@1` contract |
+| `packages/ingest` | `SourceAdapter` contract, operator CLI and the source adapters |
+| `packages/mcp` | Read-only MCP stdio server and CLI backed by the shared capability layer |
+| `apps/web` | Next.js App Router UI and `/api/v1` |
+| `data/curated` | Git-reviewed YAML; see its README for the `schema_version` contract |
+
+Design and contracts: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/CAPABILITIES.md](docs/CAPABILITIES.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Testing
 
@@ -35,9 +99,9 @@ Test files counted on December 5, 2026, in these folders (fixtures and helper mo
 | Total in those folders | 88 |
 
 ```sh
-pnpm test        # Vitest unit tests
+pnpm test        # Vitest unit tests (PGlite and committed fixtures; no network)
 pnpm test:pg     # Postgres suite (vitest.pg.config.ts)
-pnpm check       # lint + typecheck + test + build; must pass before reporting work done
+pnpm check       # lint + typecheck + test + build
 ```
 
 Playwright configuration is in `apps/web/playwright.config.ts`. That suite includes accessibility and keyboard specs (`apps/web/e2e/a11y.spec.ts`, `apps/web/e2e/keyboard.spec.ts`) and a narrow-phone comparison case described in [PR #30](https://github.com/Zacharon/civic-ledger/pull/30) (four members at 320px width; Remove links keep a 44px minimum target height).
@@ -46,27 +110,17 @@ The Postgres suite checks, among other things, that a read-only role can select 
 
 Examples of failures that were written up, fixed, and covered by tests:
 
-- Vote attribution used the wrong chamber's term; same-chamber rules and a bounded window were added in [PR #23](https://github.com/Zacharon/civic-ledger/pull/23), with unit tests and migration drift checks. Before merge, the PR recorded `vitest 827/827` and `test:pg 91/91` on November 18, 2026. That is a historical local/CI result, not a count from this README draft.
+- Vote attribution used the wrong chamber's term; same-chamber rules and a bounded window were added in [PR #23](https://github.com/Zacharon/civic-ledger/pull/23), with unit tests and migration drift checks. Before merge, the PR recorded `vitest 827/827` and `test:pg 91/91` on November 18, 2026.
 - Comparison controls overflowed on a 320px phone; fixed and covered in [PR #30](https://github.com/Zacharon/civic-ledger/pull/30).
 
-## Develop
+<!-- public-floorplan:start -->
+## Explore the architecture
 
-Requires Node 24+ and pnpm 11 (`corepack enable`). No Docker: local and test databases are embedded Postgres (PGlite) under `.pglite/` unless `DATABASE_URL` is set.
+[**Open the interactive Floorplan**](https://zacharon.github.io/Zacharon/floorplans/civic-ledger.html) · [Standalone HTML file](docs/floorplan.html)
 
-```sh
-pnpm install          # workspace deps (lockfile committed)
-pnpm db:migrate       # apply SQL migrations (PGlite at .pglite/dev, or DATABASE_URL)
-pnpm db:seed          # load the FICTIONAL dev dataset (refuses DATABASE_URL without --allow-postgres)
-pnpm check            # lint + typecheck + test + build; must pass before reporting work done
-```
+A map of this repository's public source at `820d3bb4`. Public-source map; retained file set from the reviewed local map, refreshed against the public revision.
+<!-- public-floorplan:end -->
 
-Other scripts: `pnpm db:generate` (Drizzle migration from schema changes), `pnpm ingest <source>` (operator CLI, phase 2), `pnpm curate:validate` (check `data/curated/**` YAML), `pnpm --filter @civic-ledger/web dev` (web app). Copy `.env.example` to `.env` for API keys; never commit it.
+## License
 
-| Path | Holds |
-|---|---|
-| `packages/db` | Drizzle schema, SQL migrations, `person_card` read model, client factory, dev seed |
-| `packages/core` | Capability registry + `dispatch`, zod schemas, curated-file schemas, `ingest.run@1` contract |
-| `packages/ingest` | `SourceAdapter` contract and CLI (adapters: phase 2) |
-| `packages/mcp` | MCP adapter entry (phase 2) |
-| `apps/web` | Next.js App Router UI and `/api/v1` (phase 2) |
-| `data/curated` | Git-reviewed YAML; see its README for the `schema_version` contract |
+The code is released under the [MIT License](LICENSE). Source data is not covered by it: data from the FEC, Voteview, GovInfo, the Census Bureau, the unitedstates projects and any other source stays under that source's own terms (summarized in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)).
