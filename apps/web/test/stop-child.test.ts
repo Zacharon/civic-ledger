@@ -1,7 +1,7 @@
 import { ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { stopChild } from '../e2e/support/stop-child';
+import { runAllCleanup, stopChild, stopHeld } from '../e2e/support/stop-child';
 
 function fakeChild(): ChildProcess {
   const child = new ChildProcess();
@@ -52,5 +52,53 @@ describe('test web process shutdown', () => {
       'previous web app (PID 123) did not exit within 20 ms after SIGKILL',
     );
     expect(child.listenerCount('exit')).toBe(0);
+  });
+});
+
+describe('test fixture teardown', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keeps the handle when the child survives both signals, and clears it once stopped', async () => {
+    const child = fakeChild();
+    const kill = vi.spyOn(child, 'kill').mockReturnValue(true);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const slot: { child?: ChildProcess } = { child };
+
+    await expect(stopHeld(slot, 'current web app', 20)).rejects.toThrow('after SIGKILL');
+    expect(slot.child).toBe(child);
+
+    kill.mockImplementation((signal) => {
+      child.emit('exit', null, signal);
+      return true;
+    });
+    await stopHeld(slot, 'current web app', 20);
+    expect(slot.child).toBeUndefined();
+  });
+
+  it('runs every step after a failure and reports each failure by name', async () => {
+    const ran: string[] = [];
+    const step = (name: string, fail?: string) =>
+      [
+        name,
+        async () => {
+          ran.push(name);
+          if (fail) throw new Error(fail);
+        },
+      ] as const;
+
+    const failure = await runAllCleanup('[fixture]', [
+      step('stop MCP'),
+      step('stop web', 'did not exit within 20 ms after SIGKILL'),
+      step('drop database', 'connection refused'),
+      step('remove raw directory'),
+    ]).catch((error: unknown) => error);
+
+    expect(ran).toEqual(['stop MCP', 'stop web', 'drop database', 'remove raw directory']);
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect((failure as AggregateError).message).toBe(
+      '[fixture] cleanup failed: stop web: did not exit within 20 ms after SIGKILL; drop database: connection refused',
+    );
+    expect((failure as AggregateError).errors).toHaveLength(2);
+    await expect(runAllCleanup('[fixture]', [step('stop MCP')])).resolves.toBeUndefined();
   });
 });
