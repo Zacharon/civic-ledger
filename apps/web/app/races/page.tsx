@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { PartyChip } from '@/components/party-chip';
 import { ScrollRegion } from '@/components/scroll-region';
 import { SourceList, SourceNotes } from '@/components/sources';
+import { DEMO_BUILD } from '@/lib/demo';
 import { formatDate, formatNumber, safeHref } from '@/lib/format';
 import { REGISTRATION_NOTICE, raceHref, sortedStates, stateName } from '@/lib/races';
 import { STATE_NAMES } from '@/lib/states';
@@ -288,7 +289,7 @@ export default async function RacesPage({ searchParams }: PageProps<'/races'>) {
                     <td className="py-3 pr-4">
                       <ul className="space-y-1">
                         {u.candidates.map((c) => {
-                          const href = safeHref(c.fecUrl);
+                          const href = DEMO_BUILD ? null : safeHref(c.fecUrl);
                           return (
                             <li
                               key={c.fecCandidateId}

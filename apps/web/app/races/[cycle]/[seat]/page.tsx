@@ -6,6 +6,7 @@ import type { CSSProperties } from 'react';
 import { PartyChip } from '@/components/party-chip';
 import { ScrollRegion } from '@/components/scroll-region';
 import { SourceList, SourceMark, SourceNotes } from '@/components/sources';
+import { DEMO_BUILD } from '@/lib/demo';
 import { formatCents, formatDate, formatNumber, safeHref } from '@/lib/format';
 import { REGISTRATION_NOTICE, raceHref, raceTitle, stateName } from '@/lib/races';
 import { readOrNotFound } from '@/server/capabilities';
@@ -361,7 +362,8 @@ function moneyBarStyle(c: Candidate, scaleMax: number) {
 
 /** Name, FEC id, the name as filed and duplicate-registration notes. */
 function CandidateIdentity({ c, cycle }: { c: Candidate; cycle: number }) {
-  const fecHref = safeHref(c.fecUrl);
+  // The demo's identifiers are invented; never send readers to a real record page with one.
+  const fecHref = DEMO_BUILD ? null : safeHref(c.fecUrl);
   const shared = c.sharedCommitteeWith.length > 0;
   return (
     <>

@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { type ReactNode, Suspense } from 'react';
+import { DemoBanner } from '@/components/demo-banner';
 import { NavigationProgress } from '@/components/navigation-progress';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { DEMO_BUILD } from '@/lib/demo';
 import { instrumentSans, newsreader } from './fonts';
 import './globals.css';
 
@@ -11,6 +13,8 @@ export const metadata: Metadata = {
   title: { default: 'Tabulist', template: '%s · Tabulist' },
   description:
     'Campaign money, roll-call votes, independent scores, promises and platforms for U.S. members of Congress, with every number linked to its source.',
+  // The demo's invented records must not show up in search results as if they were real.
+  ...(DEMO_BUILD ? { robots: { index: false, follow: false } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -27,6 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main" className="skip-link">
           Skip to content
         </a>
+        <DemoBanner />
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>

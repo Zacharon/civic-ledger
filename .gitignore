@@ -9,6 +9,7 @@ coverage/
 !.env.example
 data/raw/
 .pglite/
+apps/web/demo-db/
 *.log
 .DS_Store
 test-results/

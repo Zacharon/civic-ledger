@@ -15,6 +15,7 @@ import { ProfileSection, SectionFallback } from '@/components/profile/section';
 import { VotesSection } from '@/components/profile/votes-section';
 import { SourceList, SourceMark, SourceNotes } from '@/components/sources';
 import { COMPARE_MAX, compareHref, exploreHref, parseCompareIds } from '@/lib/compare-list';
+import { DEMO_BUILD } from '@/lib/demo';
 import {
   formatCents,
   formatDate,
@@ -284,7 +285,8 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
               <ol className="mt-4 border-t border-rule">
                 {identifiers.map((id, i) => {
                   const link = IDENTIFIER_LINKS[id.scheme];
-                  const href = link ? safeHref(link.href(id.value)) : null;
+                  // Demo identifiers are invented: no link to a real record page.
+                  const href = link && !DEMO_BUILD ? safeHref(link.href(id.value)) : null;
                   return (
                     <li
                       key={`${id.scheme}-${id.value}`}
