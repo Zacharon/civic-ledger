@@ -86,7 +86,16 @@ describe('audit exceptions (DECISIONS A97)', () => {
     const pkg = await readFile(new URL('../../../package.json', import.meta.url), 'utf8');
     expect(auditIgnores(yaml, pkg)).toEqual({ ghsas: records.map((r) => r.ghsa), cves: [] });
     // The committed records themselves are valid apart from the date (checked against today in CI).
-    expect(exceptionProblems(records, holding({ today: records[0]?.reviewed ?? '' }))).toEqual([]);
+    expect(
+      exceptionProblems(
+        records,
+        // With no records any calendar date will do; the date check itself runs in CI.
+        holding({
+          today: records[0]?.reviewed ?? '2026-12-14',
+          ignored: records.map((r) => r.ghsa),
+        }),
+      ),
+    ).toEqual([]);
   });
 
   it('reads ignores in every YAML form, so an inline list cannot hide an unrecorded ignore', () => {

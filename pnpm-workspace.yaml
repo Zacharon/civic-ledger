@@ -23,6 +23,5 @@ auditConfig:
   # recorded with a review date and an expiry (at most 30 days) in scripts/audit/exceptions.json.
   # CI (scripts/audit/cli.ts) fails after the expiry, when a patched version appears, or when
   # the package enters the production dependency graph; then upgrade and remove the entry.
-  ignoreGhsas:
-    # picomatch <=4.0.7 extglob ReDoS (vitest > @vitest/mocker > vite > picomatch); A97.
-    - GHSA-fc5q-39xc-vjpf
+  # None today: GHSA-fc5q-39xc-vjpf (A97) was withdrawn by GitHub on 2026-11-18.
+  ignoreGhsas: []
