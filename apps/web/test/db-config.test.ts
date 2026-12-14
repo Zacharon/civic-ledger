@@ -2,7 +2,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkWebDbConfig, demoDataDir, webDbConfig } from '../src/server/db-config';
+import {
+  checkWebDbConfig,
+  demoBundleRoot,
+  demoDataDir,
+  webDbConfig,
+} from '../src/server/db-config';
 
 const OWNER_URL = 'postgres://owner:owner-secret@db.example/civic';
 const READ_URL = 'postgres://civic_web:web-secret@db.example/civic';
@@ -90,6 +95,19 @@ describe('demo build database', () => {
       kind: 'pglite',
       dataDir: copy,
     });
+  });
+
+  it('finds the bundle from apps/web (next start) and from the repository root (Vercel)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'civic-demo-root-'));
+    made.push(root);
+    const web = join(root, 'apps', 'web');
+    mkdirSync(web, { recursive: true });
+    writeFileSync(join(web, 'demo-db.manifest.json'), '{}');
+    expect(demoBundleRoot(web)).toBe(web);
+    expect(demoBundleRoot(root)).toBe(web);
+    const empty = mkdtempSync(join(tmpdir(), 'civic-demo-none-'));
+    made.push(empty);
+    expect(demoBundleRoot(empty)).toBe(empty);
   });
 
   it('fails clearly when the bundle is missing or incomplete', () => {

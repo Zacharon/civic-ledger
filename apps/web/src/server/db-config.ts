@@ -27,6 +27,19 @@ interface DemoManifest {
 }
 
 /**
+ * Where the bundled demo database sits. `next start` runs from apps/web; a Vercel function runs
+ * from the deployment root with the traced files under their repository paths (apps/web/...).
+ */
+export function demoBundleRoot(cwd = process.cwd()): string {
+  const candidates = [cwd, join(/* turbopackIgnore: true */ cwd, 'apps', 'web')];
+  return (
+    candidates.find((dir) =>
+      existsSync(join(/* turbopackIgnore: true */ dir, 'demo-db.manifest.json')),
+    ) ?? cwd
+  );
+}
+
+/**
  * The public demo build ships the fictional seed as a PGlite directory (`apps/web/demo-db`)
  * plus a manifest of its directories and files (`demo-db.manifest.json`), both written by
  * `scripts/demo/build.ts`. Hosts such as Vercel mount the bundle read-only and their file
@@ -36,8 +49,8 @@ interface DemoManifest {
  * renamed, so a half-written directory is never opened; anything missing fails clearly.
  */
 export function demoDataDir(
-  source = join(/* turbopackIgnore: true */ process.cwd(), 'demo-db'),
-  manifestPath = join(/* turbopackIgnore: true */ process.cwd(), 'demo-db.manifest.json'),
+  source = join(/* turbopackIgnore: true */ demoBundleRoot(), 'demo-db'),
+  manifestPath = join(/* turbopackIgnore: true */ demoBundleRoot(), 'demo-db.manifest.json'),
 ): string {
   if (globalThis.__civicLedgerDemoDir) return globalThis.__civicLedgerDemoDir;
   if (!existsSync(manifestPath)) {
