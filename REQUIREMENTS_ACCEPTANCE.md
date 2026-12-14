@@ -1,4 +1,4 @@
-# Civic Ledger requirements
+# Tabulist requirements
 
 Draft derived from the current checkout. Acceptance cases below are proposed checks. The owner should confirm whether to adopt this draft as the baseline. Scope expansion and release decisions remain open.
 

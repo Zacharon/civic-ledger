@@ -88,7 +88,7 @@ export const EXPLAINERS: readonly Explainer[] = [
       "A framework is one author's view, not a neutral score. The ledger shows the author, the rules and every roll call behind the number so anyone can check it or build a different one.",
     ],
     source: {
-      name: 'Civic Ledger methodology: Frameworks',
+      name: 'Tabulist methodology: Frameworks',
       url: '/methodology#frameworks',
     },
     appearsIn: ['Frameworks'],
@@ -101,7 +101,7 @@ export const EXPLAINERS: readonly Explainer[] = [
       'Every industry breakdown states its coverage: the share of PAC dollars, before refunds, that are coded. Industry shares use the same gross dollars; amounts after refunds are shown beside them.',
     ],
     source: {
-      name: 'Civic Ledger methodology: Industry coding',
+      name: 'Tabulist methodology: Industry coding',
       url: '/methodology#industry-coding',
     },
     appearsIn: ['Top industries', 'Coded', 'At a glance'],
@@ -114,7 +114,7 @@ export const EXPLAINERS: readonly Explainer[] = [
       'More generally, the ledger prints "No data" when a source has nothing for a member, "Not scored" when a publisher has not scored them and "Not yet rated" for promises without a verdict. A blank is never shown as zero.',
     ],
     source: {
-      name: 'Civic Ledger methodology: Missing data',
+      name: 'Tabulist methodology: Missing data',
       url: '/methodology#missing-data',
     },
     appearsIn: ['Top industries', 'Coded', 'At a glance'],

@@ -25,7 +25,7 @@ test('a House member gets a map named for the state and district', async ({ page
   // The caption names the publisher, the vintage and what the vintage does not show.
   const caption = panel.locator('figcaption');
   await expect(caption).toContainText(
-    'District boundaries: Civic Ledger development seed (fictional), fictional demonstration geometry (not a real map).',
+    'District boundaries: Tabulist development seed (fictional), fictional demonstration geometry (not a real map).',
   );
   await expect(caption).toContainText('Shows district lines as of October 1, 2026.');
   await expect(caption).toContainText(

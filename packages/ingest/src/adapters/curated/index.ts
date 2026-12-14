@@ -11,7 +11,7 @@ import { type CuratedRecord, listCuratedFiles, parseCurated } from './parse';
 export const curatedAdapter: SourceAdapter<CuratedRecord> = {
   source: {
     id: 'curated',
-    name: 'Civic Ledger curated data',
+    name: 'Tabulist curated data',
     url: 'https://github.com/',
     license: 'Project data, reviewed in git; every claim links to a public source.',
     licenseUrl: null,

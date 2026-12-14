@@ -1,4 +1,4 @@
-# Civic Ledger
+# Tabulist
 
 <!-- public-floorplan:start -->
 ## Explore the architecture
@@ -8,14 +8,14 @@
 A map of this repository's public source at `820d3bb4`. Public-source map; retained file set from the reviewed local map, refreshed against the public revision.
 <!-- public-floorplan:end -->
 
-Working codename for a non-partisan site that combines public campaign money, votes, independent scores, promises and platforms for U.S. officeholders and candidates in one sortable table. Every number links to its primary source.
+Tabulist (codename Civic Ledger) is a non-partisan site that combines public campaign money, votes, independent scores, promises and platforms for U.S. officeholders and candidates in one sortable table. Every number links to its primary source.
 
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Capability contract (human + agent): [docs/CAPABILITIES.md](docs/CAPABILITIES.md)
-- Decisions (incl. open owner decisions): [docs/DECISIONS.md](docs/DECISIONS.md)
+- Decisions (incl. open owner decisions; the name is D4): [docs/DECISIONS.md](docs/DECISIONS.md)
 - Project state (vault): `40_Knowledge/Obsidian_Vault/01_PROJECTS/Civic_Ledger/`
 
-Status: build phase, not deployed.
+Status: build phase, not deployed. The repository, local folder, package names (`@civic-ledger/*`) and database identifiers keep the codename until the owner approves a rename (D4).
 
 ## Testing
 

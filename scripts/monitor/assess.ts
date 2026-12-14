@@ -343,7 +343,7 @@ export function issueDrafts(
 }
 export function digest(observation: Observation, findings: Finding[]): string {
   return [
-    `Civic Ledger operations ${observation.time}`,
+    `Tabulist operations ${observation.time}`,
     `Liveness: ${observation.liveStatus ?? 'unavailable'}; readiness: ${observation.readyStatus ?? 'unavailable'}.`,
     `Expected sources: ${Object.keys(SOURCE_POLICY).length}; returned: ${observation.sources?.length ?? 'unavailable'}.`,
     `Authenticated archive: ${observation.backupAuthenticated ? observation.backupTakenAt : 'unavailable'}.`,

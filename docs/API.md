@@ -1,6 +1,6 @@
 # Public API and MCP server
 
-Civic Ledger has two agent-facing adapters over the same capability registry
+Tabulist has two agent-facing adapters over the same capability registry
 (`packages/core`, see [CAPABILITIES.md](CAPABILITIES.md)): the JSON API at `/api/v1`
 and an MCP stdio server. Both call `dispatchByName`, so validation, defaults, errors
 and output shape are those of the capability, not of the adapter. Neither exposes

@@ -8,7 +8,7 @@ import { instrumentSans, newsreader } from './fonts';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Civic Ledger', template: '%s · Civic Ledger' },
+  title: { default: 'Tabulist', template: '%s · Tabulist' },
   description:
     'Campaign money, roll-call votes, independent scores, promises and platforms for U.S. members of Congress, with every number linked to its source.',
 };

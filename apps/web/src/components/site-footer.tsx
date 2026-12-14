@@ -8,7 +8,7 @@ export function SiteFooter() {
     <footer className="page-frame mt-24">
       <div className="rule-strong grid gap-8 pt-8 pb-12 text-sm text-ink-2 md:grid-cols-[2fr_1fr_1fr] md:gap-10">
         <div className="max-w-prose space-y-2">
-          <p className="wordmark text-ink">Civic Ledger</p>
+          <p className="wordmark text-ink">Tabulist</p>
           <p>
             A non-partisan record of public data. Every number links to its source; every score
             names who made it and how.

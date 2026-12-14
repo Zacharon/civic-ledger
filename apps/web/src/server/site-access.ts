@@ -52,7 +52,7 @@ export function loadSiteAccessConfig(
   // Only a digest is kept; the plain password is never stored or logged by this module.
   return {
     mode: 'private',
-    realm: 'Civic Ledger (private)',
+    realm: 'Tabulist (private)',
     expectedDigest: digest(`${user}:${password}`),
   };
 }

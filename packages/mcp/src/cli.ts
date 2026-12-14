@@ -12,7 +12,7 @@ import { createMcpServer, SERVER_NAME } from './server';
 
 const USAGE = `Usage: pnpm --filter @civic-ledger/mcp start [--pglite <dir>]
 
-Runs the Civic Ledger MCP server over stdio (read-only tools).
+Runs the Tabulist MCP server over stdio (read-only tools).
 Database: --pglite <dir>, else DATABASE_URL_READONLY (Postgres), else .pglite/dev.
 Development also falls back to DATABASE_URL. With NODE_ENV=production it refuses to start
 without DATABASE_URL_READONLY, or when that login can write (checked against the database),

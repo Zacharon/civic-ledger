@@ -17,7 +17,7 @@ export default function GlobalError({
           margin: '0 auto',
         }}
       >
-        <h1>Civic Ledger is unavailable</h1>
+        <h1>Tabulist is unavailable</h1>
         <p>The site could not start this page. Try again in a moment.</p>
         <button type="button" onClick={() => retry()}>
           Try again
