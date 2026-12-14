@@ -38,7 +38,7 @@ export const DEFAULT_STATEMENT_TIMEOUT_MS = 15_000;
  * `.pglite/dev` under `from`.
  */
 export function defaultPgliteDir(from: string = process.cwd()): string {
-  let dir = resolve(from);
+  let dir = resolve(/* turbopackIgnore: true */ from);
   while (!existsSync(join(dir, 'pnpm-workspace.yaml'))) {
     const parent = dirname(dir);
     if (parent === dir) return resolve(from, '.pglite', 'dev');
