@@ -11,7 +11,8 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 - Public demo build (A100): `pnpm demo:build` loads the fictional dev seed and builds the web
   app with a compiled-in demo flag; every page shows a "Demo data, not real officeholders"
-  banner, invented identifiers no longer link to real record pages, responses carry
+  banner, pages no longer link invented identifiers to real record pages, member images are
+  labelled as generated placeholders, responses carry
   `x-civic-ledger-data: fictional-demo`, and database URLs are refused. Vercel settings in
   [DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
 - MIT license for the code; source data keeps each source's own terms.

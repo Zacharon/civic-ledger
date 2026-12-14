@@ -15,14 +15,22 @@ It exists so people can see how the site works. Owner approval for this deployme
   `NEXT_PUBLIC_CIVIC_LEDGER_DEMO=1`, so the build itself carries demo mode. It cannot be
   switched off by a runtime setting.
 - **Banner on every page.** The root layout renders "Demo data, not real officeholders."
-  above the masthead on every page that uses it, including the 404 and error pages. It cannot be dismissed.
+  above the masthead on every page, including the 404 page and route error pages. It cannot
+  be dismissed. The one exception is `global-error`, the last-resort page Next.js shows when
+  the root layout itself fails; it shows no data.
 - **No real database.** A demo build refuses `DATABASE_URL` and `DATABASE_URL_READONLY`
   (at build and at server start), so a bannered site never serves real data and real data
   never appears next to fictional names.
-- **No links from invented identifiers to real record pages.** Bioguide, FEC and Voteview
-  links are not rendered in a demo build; the identifier is shown as text.
-- **Machine readers are told too.** Every page and API response carries
-  `x-civic-ledger-data: fictional-demo`, and pages send `robots: noindex, nofollow`.
+- **Pages do not link invented identifiers to real record pages.** Bioguide, FEC and
+  Voteview links are not rendered in a demo build; the identifier is shown as text. The JSON
+  API still returns each race candidate's `fecUrl` in the fec.gov pattern; for the invented
+  IDs that URL matches no FEC record.
+- **No real portraits.** Member images are generated placeholders, and a demo build labels
+  them "Generated placeholder image (demo data)" in place of a portrait credit.
+- **Machine readers are told too.** Pages and API responses that the app serves carry
+  `x-civic-ledger-data: fictional-demo` and `x-robots-tag: noindex, nofollow, noarchive`, and pages also
+  set `robots: noindex, nofollow` in their metadata. Responses the proxy rejects (for example,
+  rate-limited requests) do not carry the demo header.
 
 ## Vercel project settings
 
@@ -34,7 +42,7 @@ It exists so people can see how the site works. Owner approval for this deployme
 | Install command | `pnpm install --frozen-lockfile` (from `apps/web/vercel.json`) |
 | Build command | `pnpm --workspace-root run demo:build` (from `apps/web/vercel.json`) |
 | Node.js | 24.x |
-| Preview deployments | Off (only `main` deploys) |
+| Preview deployments | Off (a project setting, not in `vercel.json`) |
 
 Environment variables (none are secret):
 
@@ -49,13 +57,14 @@ project. The demo build refuses the first two.
 ## How it runs
 
 At build time the seed is written to `apps/web/demo-db` (about 45 MB) with a manifest of its
-directories and files (`apps/web/demo-db.manifest.json`); both are traced into the server
+directories and files (`apps/web/demo-db.manifest.json`, version 1); both are traced into the server
 functions (`outputFileTracingIncludes` in `next.config.ts`). Function files are read-only on
 Vercel, and tracing copies files but not directories (Postgres needs its empty ones), so each
 server process rebuilds the directory under the OS temp directory from the manifest on first
 use, checks every file's size, and opens PGlite there. A missing or truncated file stops the
 server at startup with a clear message. A cold start pays for the copy; later requests in the
-same process reuse it.
+same process reuse it. Copies left in the temp directory by ended processes are not removed
+by the app; on Vercel the function's temp storage goes away with the instance.
 
 ## Deploy and check
 

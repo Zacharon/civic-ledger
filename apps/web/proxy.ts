@@ -5,6 +5,7 @@ import { apiGuard } from './src/server/api/runtime';
 import {
   checkSiteAccess,
   loadSiteAccessConfig,
+  NOINDEX_VALUE,
   type SiteAccessConfig,
 } from './src/server/site-access';
 
@@ -31,7 +32,10 @@ export async function proxy(request: NextRequest): Promise<Response> {
   for (const [name, value] of result.responseHeaders) response.headers.set(name, value);
   for (const [name, value] of access.responseHeaders) response.headers.set(name, value);
   // API readers never see the page banner; the demo marks every response instead.
-  if (DEMO_BUILD) response.headers.set('x-civic-ledger-data', 'fictional-demo');
+  if (DEMO_BUILD) {
+    response.headers.set('x-civic-ledger-data', 'fictional-demo');
+    response.headers.set('x-robots-tag', NOINDEX_VALUE);
+  }
   return response;
 }
 

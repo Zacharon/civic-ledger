@@ -8,4 +8,4 @@ export const DEMO_BUILD = process.env.NEXT_PUBLIC_CIVIC_LEDGER_DEMO === '1';
 /** The banner: what is invented, and that it describes no real officeholder. */
 export const DEMO_HEADLINE = 'Demo data, not real officeholders.';
 export const DEMO_DETAIL =
-  'Every member, party, state, dollar amount, vote, score and promise on this site is invented for testing. None of it describes a real person, and its source links point to placeholder addresses at example.org.';
+  'The members, states, dollar amounts, votes, scores and promises on this site are invented for testing and describe no real person. Their source links point to placeholder addresses at example.org.';

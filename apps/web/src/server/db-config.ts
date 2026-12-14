@@ -46,6 +46,9 @@ export function demoDataDir(
     );
   }
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as DemoManifest;
+  if (manifest.version !== 1) {
+    throw new Error(`Unknown demo database manifest version: ${String(manifest.version)}.`);
+  }
   const target = join(tmpdir(), `civic-ledger-demo-db-${process.pid}`);
   const staging = `${target}.staging`;
   rmSync(staging, { recursive: true, force: true });

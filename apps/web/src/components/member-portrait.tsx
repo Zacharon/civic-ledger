@@ -1,5 +1,6 @@
 import { PORTRAIT_CREDIT, type Portrait } from '@civic-ledger/core';
 import { SourceMark, type SourceNotes } from '@/components/sources';
+import { DEMO_BUILD } from '@/lib/demo';
 
 /**
  * Same words for every member without a portrait; no initials, no silhouette. "On file" is
@@ -59,14 +60,15 @@ export function MemberPortrait({
           srcSet={retina ? `${portrait.url} 1x, ${retina.url} 2x` : undefined}
           width={portrait.width}
           height={portrait.height}
-          alt={`Official portrait of ${name}`}
+          alt={DEMO_BUILD ? `Placeholder image for ${name}` : `Official portrait of ${name}`}
           loading={lazy ? 'lazy' : 'eager'}
           fetchPriority={lazy ? 'auto' : 'high'}
           decoding="async"
         />
       </div>
       <figcaption>
-        {portrait.credit}
+        {/* The demo seed's images are generated placeholders, not official portraits. */}
+        {DEMO_BUILD ? 'Generated placeholder image (demo data)' : portrait.credit}
         <SourceMark notes={notes} n={mark} />
       </figcaption>
     </figure>
