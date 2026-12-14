@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { DEMO_BUILD } from './src/lib/demo';
 import { REQUEST_ID_HEADER } from './src/server/api/request-id';
 import { apiGuard } from './src/server/api/runtime';
 import {
@@ -29,6 +30,8 @@ export async function proxy(request: NextRequest): Promise<Response> {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   for (const [name, value] of result.responseHeaders) response.headers.set(name, value);
   for (const [name, value] of access.responseHeaders) response.headers.set(name, value);
+  // API readers never see the page banner; the demo marks every response instead.
+  if (DEMO_BUILD) response.headers.set('x-civic-ledger-data', 'fictional-demo');
   return response;
 }
 

@@ -9,6 +9,12 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 ### Added
 
+- Public demo build (A100): `pnpm demo:build` loads the fictional dev seed and builds the web
+  app with a compiled-in demo flag; every page shows a "Demo data, not real officeholders"
+  banner, invented identifiers no longer link to real record pages, responses carry
+  `x-civic-ledger-data: fictional-demo`, and database URLs are refused. Vercel settings in
+  [DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
+- MIT license for the code; source data keeps each source's own terms.
 - Hosted dev environment preparation (D5, A99): `render.dev.yaml` (private dev web and
   database, separate names from production), [RENDER_DEV.md](docs/RENDER_DEV.md) with the
   environment-variable list, owner steps, restore drill and alert test; an optional
