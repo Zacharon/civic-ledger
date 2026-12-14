@@ -161,13 +161,14 @@ can do. Commands and refusals are those of DEPLOY_RENDER steps 7 to 10.
 4. Execute: add `--execute --report restore-report.json` (keep the report outside
    the checkout). It refuses a non-empty target. The rollback covers the restore
    transaction only: the comparison runs after the restore has committed. If the
-   comparison fails, the command exits with `restore integrity comparison failed (N
-   mismatches)` and **writes no report**; the recovery database stays populated and a
-   retry against it is refused. Keep the terminal output, then either inspect that
-   database or delete it and restore into a new empty one. (Writing the report on a
-   failed comparison is a tracked follow-up.)
-5. If the restore succeeded, read the report's comparison. Either way, write down data size, backup minutes and restore
-   minutes against the targets RPO 24 h and RTO 4 h.
+   comparison fails, the command still writes the report (with `passed: false` and every
+   mismatch), prints the summary, then exits non-zero with `restore integrity comparison
+   failed (N mismatches)`. The recovery database stays populated and a retry against it
+   is refused: inspect that database, or delete it and restore into a new empty one. A
+   failure before the comparison (refused target, checksum, `pg_restore` error) writes no
+   report.
+5. Read the report's comparison. Either way, write down data size, backup minutes and
+   restore minutes against the targets RPO 24 h and RTO 4 h.
 6. Delete the recovery database in the dashboard when finished (owner action).
 
 ## Alert test on dev

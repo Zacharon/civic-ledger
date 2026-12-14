@@ -142,7 +142,8 @@ cannot be recovered by the application.
    It never drops a database or uses `--clean`; a partial archive error rolls back.
    Do not pre-migrate the recovery DB: the full dump contains the original schema.
 10. Compare all public tables, both materialized views, latest ingest receipts and
-    recorded core capability answers. The JSON report lists the only exclusions:
+    recorded core capability answers. The JSON report (written on a failed comparison too,
+    before the command exits non-zero) lists the only exclusions:
     regenerated refresh timestamps, plus computed tenure/current fields when DB
     dates differ. Null coverage and integer-cent values remain exact comparisons.
     Restart a recovery web process with its select-only login and pass its URL using
