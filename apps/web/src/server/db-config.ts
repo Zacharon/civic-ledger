@@ -1,4 +1,13 @@
-import { cpSync, existsSync, renameSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { type DbConfig, dbConfigFromEnv, defaultPgliteDir } from '@civic-ledger/core';
@@ -11,24 +20,45 @@ declare global {
   var __civicLedgerDemoDir: string | undefined;
 }
 
+interface DemoManifest {
+  version: 1;
+  dirs: string[];
+  files: [path: string, size: number][];
+}
+
 /**
- * The public demo build ships the fictional seed as a PGlite directory (`apps/web/demo-db`,
- * written by `scripts/demo/build.ts`). Hosts such as Vercel mount the bundle read-only, so each
- * process opens its own copy under the OS temp directory. The copy is staged and renamed, so a
- * half-written directory is never opened.
+ * The public demo build ships the fictional seed as a PGlite directory (`apps/web/demo-db`)
+ * plus a manifest of its directories and files (`demo-db.manifest.json`), both written by
+ * `scripts/demo/build.ts`. Hosts such as Vercel mount the bundle read-only and their file
+ * tracing keeps files, not directories, so each process rebuilds its own copy under the OS
+ * temp directory from the manifest: every directory (Postgres needs the empty ones), every
+ * file checked against its recorded size, empty files recreated. The copy is staged and
+ * renamed, so a half-written directory is never opened; anything missing fails clearly.
  */
-export function demoDataDir(source = join(process.cwd(), 'demo-db')): string {
+export function demoDataDir(
+  source = join(/* turbopackIgnore: true */ process.cwd(), 'demo-db'),
+  manifestPath = join(/* turbopackIgnore: true */ process.cwd(), 'demo-db.manifest.json'),
+): string {
   if (globalThis.__civicLedgerDemoDir) return globalThis.__civicLedgerDemoDir;
-  if (!existsSync(join(source, 'PG_VERSION'))) {
+  if (!existsSync(manifestPath)) {
     throw new Error(
-      'This is a demo build but its database directory is missing. Build it with scripts/demo/build.ts.',
+      'This is a demo build but its database manifest is missing. Build it with scripts/demo/build.ts.',
     );
   }
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as DemoManifest;
   const target = join(tmpdir(), `civic-ledger-demo-db-${process.pid}`);
   const staging = `${target}.staging`;
   rmSync(staging, { recursive: true, force: true });
   rmSync(target, { recursive: true, force: true });
-  cpSync(source, staging, { recursive: true });
+  mkdirSync(staging, { recursive: true });
+  for (const dir of manifest.dirs) mkdirSync(join(staging, dir), { recursive: true });
+  for (const [file, size] of manifest.files) {
+    const from = join(source, file);
+    if (existsSync(from) && statSync(from).size === size) copyFileSync(from, join(staging, file));
+    else if (size === 0) writeFileSync(join(staging, file), '');
+    else
+      throw new Error(`This demo build's database is incomplete: ${file} is missing or truncated.`);
+  }
   renameSync(staging, target);
   globalThis.__civicLedgerDemoDir = target;
   return target;

@@ -48,10 +48,13 @@ project. The demo build refuses the first two.
 
 ## How it runs
 
-At build time the seed is written to `apps/web/demo-db` (about 45 MB) and traced into the
-server functions (`outputFileTracingIncludes` in `next.config.ts`). Function files are
-read-only on Vercel, so each server process copies the directory to the OS temp directory
-on first use and opens PGlite there. A cold start pays for that copy; later requests in the
+At build time the seed is written to `apps/web/demo-db` (about 45 MB) with a manifest of its
+directories and files (`apps/web/demo-db.manifest.json`); both are traced into the server
+functions (`outputFileTracingIncludes` in `next.config.ts`). Function files are read-only on
+Vercel, and tracing copies files but not directories (Postgres needs its empty ones), so each
+server process rebuilds the directory under the OS temp directory from the manifest on first
+use, checks every file's size, and opens PGlite there. A missing or truncated file stops the
+server at startup with a clear message. A cold start pays for the copy; later requests in the
 same process reuse it.
 
 ## Deploy and check

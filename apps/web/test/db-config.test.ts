@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -45,13 +45,26 @@ describe('demo build database', () => {
     globalThis.__civicLedgerDemoDir = undefined;
   });
 
-  function bundledDemoDb(): string {
+  /** A bundled directory as file tracing leaves it: empty directories and files dropped. */
+  function bundledDemoDb(files: [string, number][] = [['base/page', 1]]): {
+    source: string;
+    manifest: string;
+  } {
     const source = mkdtempSync(join(tmpdir(), 'civic-demo-src-'));
     made.push(source);
-    writeFileSync(join(source, 'PG_VERSION'), '17\n');
     mkdirSync(join(source, 'base'));
+    writeFileSync(join(source, 'PG_VERSION'), '17\n');
     writeFileSync(join(source, 'base', 'page'), 'x');
-    return source;
+    const manifest = join(source, 'manifest.json');
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        version: 1,
+        dirs: ['base', 'pg_tblspc', 'pg_logical', 'pg_logical/snapshots'],
+        files: [['PG_VERSION', 3], ['base/empty', 0], ...files],
+      }),
+    );
+    return { source, manifest };
   }
 
   it('refuses any database URL, so a bannered site never serves real data', () => {
@@ -62,23 +75,34 @@ describe('demo build database', () => {
     }
   });
 
-  it('opens a writable per-process copy of the bundled directory, made once', () => {
-    const source = bundledDemoDb();
-    const copy = demoDataDir(source);
+  it('rebuilds a writable per-process copy from the manifest, once', () => {
+    const { source, manifest } = bundledDemoDb();
+    const copy = demoDataDir(source, manifest);
     made.push(copy);
     expect(copy).not.toBe(source);
-    expect(existsSync(join(copy, 'base', 'page'))).toBe(true);
+    expect(readFileSync(join(copy, 'base', 'page'), 'utf8')).toBe('x');
+    expect(existsSync(join(copy, 'pg_tblspc'))).toBe(true);
+    expect(existsSync(join(copy, 'pg_logical', 'snapshots'))).toBe(true);
+    expect(readFileSync(join(copy, 'base', 'empty'), 'utf8')).toBe('');
     expect(existsSync(`${copy}.staging`)).toBe(false);
-    expect(demoDataDir(source)).toBe(copy);
+    expect(demoDataDir(source, manifest)).toBe(copy);
     expect(webDbConfig({ NODE_ENV: 'production' }, true)).toEqual({
       kind: 'pglite',
       dataDir: copy,
     });
   });
 
-  it('fails clearly when the bundled directory is missing', () => {
-    expect(() => demoDataDir(join(tmpdir(), 'civic-demo-missing'))).toThrow(
-      /demo build but its database directory is missing/,
+  it('fails clearly when the bundle is missing or incomplete', () => {
+    expect(() =>
+      demoDataDir(join(tmpdir(), 'civic-demo-missing'), join(tmpdir(), 'nope.json')),
+    ).toThrow(/demo build but its database manifest is missing/);
+    const lost = bundledDemoDb([['base/lost', 8]]);
+    expect(() => demoDataDir(lost.source, lost.manifest)).toThrow(
+      /base\/lost is missing or truncated/,
+    );
+    const short = bundledDemoDb([['base/page', 5]]);
+    expect(() => demoDataDir(short.source, short.manifest)).toThrow(
+      /base\/page is missing or truncated/,
     );
   });
 });

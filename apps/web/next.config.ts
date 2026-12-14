@@ -41,7 +41,7 @@ const config: NextConfig = {
   // Native/WASM database drivers stay as runtime requires on the server.
   serverExternalPackages: ['@electric-sql/pglite', 'pg'],
   // The public demo build's fictional database (scripts/demo/build.ts); absent in normal builds.
-  outputFileTracingIncludes: { '/**': ['./demo-db/**/*'] },
+  outputFileTracingIncludes: { '/**': ['./demo-db/**/*', './demo-db.manifest.json'] },
   poweredByHeader: false,
   // The repo's AGENTS.md / CLAUDE.md are the agent instructions; don't generate another.
   agentRules: false,
