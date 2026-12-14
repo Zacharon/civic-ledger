@@ -78,6 +78,13 @@ describe.each(['render.yaml', 'render.dev.yaml'])('%s', (file) => {
     }
   });
 
+  it('health-checks liveness, which skips the rate limiter, not readiness', async () => {
+    const bp = await blueprint(file);
+    // The platform probe must not share the single rate-limit bucket with public traffic:
+    // /api/live is never rate limited (guard.ts), /api/health is.
+    expect(bp.services[0]?.healthCheckPath).toBe('/api/live');
+  });
+
   it('health-checks a route that exists and that the private-site gate leaves open', async () => {
     const bp = await blueprint(file);
     const path = bp.services[0]?.healthCheckPath ?? '';
@@ -102,9 +109,6 @@ describe('dev blueprint', () => {
     const [dev, prod] = await Promise.all([blueprint('render.dev.yaml'), blueprint('render.yaml')]);
     const env = envMap(dev.services[0]?.envVars ?? []);
     expect(env.get('SITE_ACCESS')?.value).toBe('private');
-    // The platform probe must not share the single rate-limit bucket with public traffic:
-    // /api/live is never rate limited (guard.ts), /api/health is.
-    expect(dev.services[0]?.healthCheckPath).toBe('/api/live');
     expect(env.get('SITE_ACCESS_USER')?.sync).toBe(false);
     expect(env.get('SITE_ACCESS_PASSWORD')?.sync).toBe(false);
     // Production stays public; the gate is a dev-only setting.
