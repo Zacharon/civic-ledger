@@ -1,6 +1,7 @@
 {
   "name": "civic-ledger",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@11.13.1",
   "engines": {
@@ -21,7 +22,8 @@
     "ingest": "tsx packages/ingest/src/cli.ts",
     "ingest:report": "tsx packages/ingest/src/report-cli.ts",
     "smoke:real": "tsx packages/ingest/src/smoke/cli.ts",
-    "curate:validate": "tsx packages/core/src/cli/curate-validate.ts"
+    "curate:validate": "tsx packages/core/src/cli/curate-validate.ts",
+    "demo:build": "tsx scripts/demo/build.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
