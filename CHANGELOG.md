@@ -55,6 +55,8 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 - The dev-tree audit exception for picomatch (GHSA-fc5q-39xc-vjpf, A97) is removed: GitHub
   withdrew the advisory on 2026-11-18, and the exception's 2026-12-17 expiry would have failed CI.
+- The GitHub repository is now `Zacharon/tabulist` (owner, 2026-12-14); README links, the
+  Render dev runbook and D4 point at the new name. The old URL redirects.
 - Product name is now Tabulist (D4). Page titles, header and footer wordmark, error page,
   OpenAPI title, MCP instructions, private-site realm, methodology source names, the curated
   source name and the dev seed map publisher say Tabulist. Repository, package, database and
