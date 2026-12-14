@@ -36,7 +36,7 @@ It exists so people can see how the site works. Owner approval for this deployme
 
 | Setting | Value |
 |---|---|
-| Git repository | `Zacharon/civic-ledger`, production branch `main` |
+| Git repository | `Zacharon/tabulist`, production branch `main` |
 | Root directory | `apps/web` (files outside it are included, for the workspace packages) |
 | Framework preset | Next.js |
 | Install command | `pnpm install --frozen-lockfile` (from `apps/web/vercel.json`) |
