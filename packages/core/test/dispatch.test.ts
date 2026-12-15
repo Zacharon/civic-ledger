@@ -18,6 +18,7 @@ describe('registry', () => {
     const exposed = publicCapabilities();
     expect(exposed.map((c) => c.name).sort()).toEqual([
       'chamber.composition',
+      'committees.list',
       'directory.list',
       'districts.shape',
       'explainers.list',

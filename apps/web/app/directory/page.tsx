@@ -39,16 +39,15 @@ export default async function Directory({
     return `/directory?${url}`;
   }
   return (
-    <section className="page-frame py-4 sm:py-8">
+    <section className="page-frame records-page py-4 sm:py-8">
       <div className="grid gap-3 pb-4 sm:gap-5 sm:pb-7 lg:grid-cols-[3fr_2fr] lg:items-end">
         <div>
           <Link href="/" className="text-sm font-semibold text-accent underline">
-            All records
+            Tabulist home
           </Link>
           <h1 className="page-title mt-4">State and local records</h1>
           <p className="mt-3 hidden sm:block max-w-xl text-lg text-ink-2">
-            Look up an office, check who filed a campaign and see what it reported receiving and
-            spending.
+            Find your state legislators, local officials and Washington campaign filings.
           </p>
         </div>
         <aside className="border-l-2 border-accent pl-5 text-sm leading-relaxed">
@@ -64,6 +63,10 @@ export default async function Directory({
             ·{' '}
             <Link href="/races" className="link-quiet underline">
               Federal races
+            </Link>{' '}
+            ·{' '}
+            <Link className="underline" href="/committees">
+              PACs and parties
             </Link>
           </p>
         </aside>
@@ -108,7 +111,10 @@ export default async function Directory({
             </select>
           </label>
         ))}
-        <button type="submit" className="btn btn-primary col-span-2 h-11 px-5 lg:col-span-1">
+        <button
+          type="submit"
+          className="btn btn-primary order-last lg:order-none col-span-2 h-11 px-5 lg:col-span-1"
+        >
           Search
         </button>
         <label className="col-span-full flex flex-wrap items-center gap-2 text-sm font-semibold">
@@ -123,7 +129,7 @@ export default async function Directory({
             <option value="spent">Most expenditures ($)</option>
           </select>
           <span className="font-normal text-ink-2">
-            Money sorts include only filings with a reported amount.
+            Only reported amounts appear in money rankings.
           </span>
         </label>
       </form>

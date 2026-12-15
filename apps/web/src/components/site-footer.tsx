@@ -24,6 +24,16 @@ export function SiteFooter() {
               <li>
                 <Link
                   className="link inline-flex min-h-11 items-center md:min-h-0"
+                  href="/committees"
+                >
+                  Federal PACs and parties
+                </Link>
+              </li>
+            )}
+            {!DEMO_BUILD && (
+              <li>
+                <Link
+                  className="link inline-flex min-h-11 items-center md:min-h-0"
                   href="/directory"
                 >
                   State and local records

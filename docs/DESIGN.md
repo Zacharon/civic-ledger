@@ -18,10 +18,7 @@ use tokens, never literal values.
 
 ## Aesthetic direction: "the public ledger"
 
-A bookkeeper's ledger set by a newspaper's data desk. Warm paper, near-black ink,
-hairline rules, tabular figures, one ink-green accent taken from ledger paper. The
-interface should feel like a printed record that happens to be interactive: it states
-facts, cites them, and does not editorialize.
+Tabulist uses white paper, navy type, blue links and a restrained red masthead. The home page pairs a congressional search with a custom, decorative line drawing of the Capitol. Tables keep their neutral rules, tabular figures and explicit sources.
 
 Since 2026-10-20 the ledger is set in a **Swiss x Editorial** structure (approved concept
 `combined-swiss-editorial-20261020`): one 1280px frame shared by masthead and content,
@@ -30,8 +27,7 @@ corners, no shadows, the serif reserved for the wordmark and page / record title
 real source records near the top of each record. The concept's fictional records,
 sample counts and inert controls (for example "Save bill") are not product behavior.
 
-- **Decoration:** minimal. Rules and footnotes are the only ornaments, and both carry
-  meaning.
+- **Decoration:** minimal. The masthead star and Capitol drawing are decorative and hidden from assistive technology.
 - **Signature element: the double rule and the source mark.** Totals sit on an
   accountant's double rule (`.rule-total`), the one convention every ledger shares.
   Sourced numbers carry a small superscript source mark (`¹`, `²`) linking to the
@@ -62,27 +58,24 @@ sample counts and inert controls (for example "Save bill") are not product behav
 
 ## Color
 
-Restrained: neutrals plus one accent. Warm greys only (no cool greys anywhere).
+National colors are fixed across all records. Red never indicates a negative outcome.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--paper` | `#F7F5EF` | `#121412` | Page background |
-| `--surface` | `#FFFDF8` | `#1A1D1A` | Tables, panels, inputs |
-| `--surface-sunk` | `#EEEDE6` | `#242823` | Header rows, neutral chips, tracks |
-| `--ink` | `#20251F` (14.3:1) | `#E8EBE3` (15.4:1) | Primary text, 2px rules |
-| `--ink-2` | `#4B5249` (7.4:1) | `#BAC0B5` (10.0:1) | Secondary text |
-| `--ink-3` | `#5D645A` (5.6:1; 5.1:1 on sunk) | `#9CA397` (7.1:1) | Muted text, captions (still AA) |
-| `--rule` | `#C6CBBF` | `#333832` | Hairlines (decorative separation only) |
-| `--line-control` | `#80877C` (3.4:1) | `#747C71` (4.3:1) | Input borders, chart axes (non-text 3:1) |
-| `--accent` | `#086F63` (5.6:1) | `#6CC2B1` (8.8:1) | Links, focus ring, selected state, primary button |
-| `--accent-wash` | `#E5EDE4` | `#1B2F2A` | Selected row/chip background |
-| `--bar` | `#80877C` | `#8A9086` | Neutral data bars (shares, rates, meters) |
+| `--paper` | `#ffffff` | `#0b1628` | Page background |
+| `--surface` | `#ffffff` | `#11233d` | Tables, panels, inputs |
+| `--surface-sunk` | `#eff4fa` | `#192e49` | Header rows, neutral chips, tracks |
+| `--ink` | `#102850` | `#f5f8ff` | Primary text, 2px rules |
+| `--ink-2` | `#354a66` | `#ced8e9` | Secondary text |
+| `--ink-3` | `#50647e` | `#acbdd5` | Muted text, captions (still AA) |
+| `--rule` | `#cbd6e4` | `#364b69` | Hairlines (decorative separation only) |
+| `--line-control` | `#778ba5` | `#8096b7` | Input borders, chart axes (non-text 3:1) |
+| `--accent` | `#124b9a` | `#97c4ff` | Links, focus ring, selected state, primary button |
+| `--accent-wash` | `#edf4ff` | `#162e50` | Selected row/chip background |
+| `--bar` | `#697c94` | `#95a6bb` | Neutral data bars (shares, rates, meters) |
 | `--status-ink` / `-bg` / `-border` | `#234F42` on `#E9EEE5` (7.9:1) / `#B8C6B6` | `#A8D5C6` on `#1B2F2A` (8.7:1) / `#3B5A50` | Record status pill (`.record-status`): a record's state, never a vote outcome |
 
-- The accent is **ledger teal**: not red, not blue, no party meaning. It marks
-  interaction only, never "good". It shares its light value with `--vote-yea` (as the
-  approved concept did), but the tokens are separate, and a selected Nay choice in the
-  framework builder is filled ink, not accent, so selection never reads as Yea.
+- Blue identifies links and controls. National red marks the masthead, section rules and home title punctuation. Neither color represents a vote.
 - **Three separate semantic families** that never borrow from each other: `--vote-*`
   (roll-call positions), `--party-*` (party chips) and `--status-*` (record status).
   Generic success/error is not mapped to Yea/Nay. `test/vote-semantics.test.ts` enforces
@@ -364,3 +357,4 @@ JavaScript on the fallback, and would turn a missing member's 404 into a 200.
 | 2026-11-18 | Compare and the race candidates get phone layouts instead of a scrolling table | Comparing is the job of Compare, and money is the job of a race page; neither may depend on finding a hidden sideways scroll. Candidate order and wording are unchanged, so no candidate gains weight. |
 | 2026-11-18 | Source marks in page titles are 36% of the title size | At the inherited 70% the mark competed with the member's name; the signature element is meant to be small. |
 | 2026-12-01 | Refine pass: grouping by rule and tint instead of a box around everything | Compare's matrix lost its outer box and cell grid (2px ink rule under the member names, 1px hairlines between rows, tinted group bands) and names its members in the display face; Compare's empty state is a ruled starting row; the Home preview table sits under a 2px ink rule instead of a card; attendance months are ruled cells (data months under a 2px rule, "No votes held" under a dashed rule in muted text, out-of-service months on a sunk tint); the policy-area filter on a record is underlined text links. Data, order, wording and tokens are unchanged. |
+| 2026-12-14 | Owner requested a red, white and blue national identity | Navy display type, star masthead, white fields, red rules and an original Capitol drawing. Party and vote tokens remain independent. Federal money bars compare nonnegative reported values on the displayed page only. |

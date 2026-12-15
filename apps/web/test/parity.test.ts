@@ -39,6 +39,7 @@ beforeAll(async () => {
   if (!spec) throw new Error('Seed has no framework');
 
   cases = {
+    'committees.list': [{ q: 'C00000059' }, { sort: 'independent', offset: 25 }],
     'directory.list': [
       { state: 'WA', kind: 'Candidate', offset: 25 },
       { level: 'County', q: 'King' },
@@ -226,6 +227,7 @@ describe('binary capabilities return the same file through dispatch, HTTP and MC
 
 const INVALID: Array<[string, Record<string, unknown>, 'invalid_input' | 'not_found']> = [
   ['people.search', { limt: 5 }, 'invalid_input'],
+  ['committees.list', { sort: 'bad' }, 'invalid_input'],
   ['directory.list', { offset: -1 }, 'invalid_input'],
   ['people.search', { limit: 0 }, 'invalid_input'],
   ['people.search', { limit: 'many' }, 'invalid_input'],

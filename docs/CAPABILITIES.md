@@ -20,6 +20,8 @@ for public reads; it does not need to.
 
 ## Capabilities
 
+The [federal committee browser](COMMITTEES.md) uses `committees.list@1` via `GET /api/v1/committees.list` and MCP `committees_list`.
+
 The [state and local directory](DIRECTORY.md) is a separate dated publication.
 `directory.list@1` is a public read at `GET /api/v1/directory.list` and MCP
 `directory_list`. The same records and filters power `/directory`.
