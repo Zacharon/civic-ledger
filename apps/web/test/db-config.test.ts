@@ -50,12 +50,30 @@ describe('web database configuration at startup', () => {
  * The public demo and snapshot builds (scripts/site/bundle.ts) read only their bundled archive,
  * loaded into memory, and only one of their own kind.
  */
-describe('bundled-data build database', () => {
+// Building and loading a real PGlite archive takes over 30 s on a slower machine while the
+// rest of the suite runs in parallel, so these tests get more room than the default.
+describe('bundled-data build database', { timeout: 120_000 }, () => {
   const made: string[] = [];
   afterEach(() => {
     for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
     globalThis.__civicLedgerBundleArchive = undefined;
   });
+
+  // Dumping a PGlite data directory takes seconds on slower machines, and the tamper cases
+  // change only the manifest, so each kind's archive is built once and its bytes reused.
+  const archives = new Map<'demo' | 'snapshot', Promise<Buffer>>();
+  async function archiveBytes(data: 'demo' | 'snapshot'): Promise<Buffer> {
+    const handle = createDb({ kind: 'pglite' });
+    if (handle.kind !== 'pglite') throw new Error('unreachable');
+    try {
+      await handle.client.exec(
+        `create table person (name text); insert into person values ('${data}')`,
+      );
+      return Buffer.from(await (await handle.client.dumpDataDir('gzip')).arrayBuffer());
+    } finally {
+      await handle.close();
+    }
+  }
 
   /** An archive and manifest as the build writes them: a real gzipped PGlite data directory. */
   async function bundle(
@@ -64,13 +82,12 @@ describe('bundled-data build database', () => {
   ): Promise<string> {
     const dir = mkdtempSync(join(tmpdir(), 'civic-bundle-'));
     made.push(dir);
-    const handle = createDb({ kind: 'pglite' });
-    if (handle.kind !== 'pglite') throw new Error('unreachable');
-    await handle.client.exec(
-      `create table person (name text); insert into person values ('${data}')`,
-    );
-    const bytes = Buffer.from(await (await handle.client.dumpDataDir('gzip')).arrayBuffer());
-    await handle.close();
+    let built = archives.get(data);
+    if (!built) {
+      built = archiveBytes(data);
+      archives.set(data, built);
+    }
+    const bytes = await built;
     writeFileSync(join(dir, BUNDLE_ARCHIVE), bytes);
     const manifest: Record<string, unknown> = {
       version: 3,
