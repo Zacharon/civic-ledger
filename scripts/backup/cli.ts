@@ -225,8 +225,9 @@ type RestoreOptions = Parameters<typeof restoreBackup>[0];
 type RestoreResult = Awaited<ReturnType<typeof restoreBackup>>;
 
 /**
- * The `restore` command: runs the restore, writes `--report` (also when the comparison
- * fails, so the operator keeps the mismatches), prints the summary, then rethrows a failure.
+ * The `restore` command: runs the restore, prints the summary, writes `--report` (also when
+ * the comparison fails, so the operator keeps the mismatches), then rethrows a failure. The
+ * summary prints first, so a report that cannot be written never hides the mismatches.
  */
 export async function runRestoreCommand(
   options: RestoreOptions & { reportPath?: string },
@@ -243,20 +244,47 @@ export async function runRestoreCommand(
     result = await restore(restoreOptions);
   } catch (error) {
     if (!(error instanceof RestoreComparisonError)) throw error;
-    const failed: RestoreResult = { mode: 'executed', report: error.report };
-    if (reportPath)
-      await writeFile(reportPath, `${JSON.stringify(failed, null, 2)}\n`, { mode: 0o600 });
     write(`${formatReport(error.report)}\n`);
+    if (reportPath) {
+      const failed: RestoreResult = { mode: 'executed', report: error.report };
+      try {
+        await writeFile(reportPath, `${JSON.stringify(failed, null, 2)}\n`, { mode: 0o600 });
+      } catch (writeError) {
+        const reason = writeError instanceof Error ? writeError.message : String(writeError);
+        throw new AggregateError(
+          [error, writeError],
+          `${error.message}; the --report file was not written: ${reason}`,
+        );
+      }
+    }
     throw error;
   }
-  if (reportPath)
-    await writeFile(reportPath, `${JSON.stringify(result, null, 2)}\n`, { mode: 0o600 });
   write(
     result.report
       ? `${formatReport(result.report)}\n`
       : 'PREVIEW: authenticated archive; separate target confirmed; no database effects\n',
   );
+  if (reportPath)
+    await writeFile(reportPath, `${JSON.stringify(result, null, 2)}\n`, { mode: 0o600 });
   return result;
+}
+
+/**
+ * Closes the restore's scratch directory. When the restore already failed, a cleanup error
+ * is printed instead of thrown, so it cannot replace the restore's own error (a comparison
+ * mismatch carries the report the operator needs).
+ */
+export async function closeAfterRestore(
+  close: () => Promise<void>,
+  restoreFailed: boolean,
+  warn: (text: string) => void = (text) => process.stderr.write(text),
+): Promise<void> {
+  try {
+    await close();
+  } catch (closeError) {
+    if (!restoreFailed) throw closeError;
+    warn(`restore scratch cleanup failed: ${safeError(closeError)}\n`);
+  }
 }
 
 export async function restoreBackup(options: {
@@ -284,6 +312,7 @@ export async function restoreBackup(options: {
   if (!options.execute) return { mode: 'preview' };
   const started = performance.now();
   const scratch = await scratchDirectory();
+  let restoreFailed = false;
   try {
     for (const kind of ['dump', 'record'] as const) {
       const encrypted = join(scratch.path, `${kind}.enc`);
@@ -342,8 +371,11 @@ export async function restoreBackup(options: {
     report.timingsMs.restoreTotal = Math.round(performance.now() - started);
     if (!report.passed) throw new RestoreComparisonError(report);
     return { mode: 'executed', report };
+  } catch (error) {
+    restoreFailed = true;
+    throw error;
   } finally {
-    await scratch.close();
+    await closeAfterRestore(() => scratch.close(), restoreFailed);
   }
 }
 

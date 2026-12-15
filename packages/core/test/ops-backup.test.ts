@@ -12,6 +12,7 @@ import {
   verifyManifest,
 } from '../../../scripts/backup/archive';
 import {
+  closeAfterRestore,
   executeRetention,
   type PreflightClient,
   RestoreComparisonError,
@@ -412,5 +413,31 @@ describe('restore command report', () => {
       { restore: async () => ({ mode: 'preview' }), write: (t) => out.push(t) },
     );
     expect(out.join('')).toContain('PREVIEW: authenticated archive');
+  });
+
+  it('prints the mismatches and names both failures when --report cannot be written', async () => {
+    const reportPath = join(await root(), 'missing-directory', 'restore-report.json');
+    const out: string[] = [];
+    const failure = new RestoreComparisonError(comparison(false));
+    const error = await runRestoreCommand(
+      { ...options, reportPath },
+      { restore: async () => Promise.reject(failure), write: (t) => out.push(t) },
+    ).catch((caught: unknown) => caught);
+    expect(out.join('')).toContain('table person rows');
+    expect(error).toBeInstanceOf(AggregateError);
+    expect((error as AggregateError).errors[0]).toBe(failure);
+    expect((error as AggregateError).message).toMatch(
+      /^restore integrity comparison failed \(1 mismatches\); the --report file was not written: ENOENT/,
+    );
+  });
+
+  it('keeps the restore error when scratch cleanup also fails', async () => {
+    const warnings: string[] = [];
+    const closeFails = async () => Promise.reject(new Error('EBUSY: scratch locked'));
+    await expect(
+      closeAfterRestore(closeFails, true, (t) => warnings.push(t)),
+    ).resolves.toBeUndefined();
+    expect(warnings.join('')).toContain('restore scratch cleanup failed: EBUSY: scratch locked');
+    await expect(closeAfterRestore(closeFails, false)).rejects.toThrow('EBUSY');
   });
 });
