@@ -32,6 +32,29 @@ describe('directory.list • December public edition', () => {
         ?.office,
     ).toBe('Mayor');
   });
+  it('keeps official district and ward numbers when sorting by name', async () => {
+    for (const [state, q, level, total, seat, name] of [
+      ['NY', 'New York City council', 'City', 51, 'District 51', 'Frank Morano'],
+      ['MN', 'Minneapolis', 'City', 13, 'Ward 12', 'Aurin Chowdhury'],
+      ['FL', 'Miami-Dade County', 'County', 13, 'District 7', 'Raquel A. Regalado'],
+      ['CA', 'Los Angeles County', 'County', 5, 'District 1', 'María Elena Durazo'],
+    ] as const) {
+      const query = {
+        state,
+        q: q === 'Minneapolis' ? 'Minneapolis city council' : q,
+        level,
+        kind: 'Officeholder',
+      };
+      const items = [];
+      for (let offset = 0; offset < total; offset += 25) {
+        const page = await find({ ...query, offset });
+        expect(page.total).toBe(total);
+        items.push(...page.items);
+      }
+      expect(new Set(items.map((r) => r.office)).size).toBe(total);
+      expect(items.find((r) => r.name === name)?.office.endsWith(seat)).toBe(true);
+    }
+  });
   it('finds state court filings under State', async () => {
     const input = { kind: 'Candidate', q: 'state supreme court justice' };
     expect((await find({ ...input, level: 'State' })).total).toBeGreaterThan(0);

@@ -53,9 +53,10 @@ export default async function Directory({
         <aside className="border-l-2 border-accent pl-5 text-sm leading-relaxed">
           <strong>Base records · {retrieved}</strong>
           <p>
-            All 50 state rosters, selected mayors, King and Pierce county councils, Seattle City
-            Council and Seattle School Board. Washington campaign and committee filings cover 2025
-            and 2026.
+            All 50 state rosters and selected mayors. Local coverage includes city councils in
+            Minneapolis, New York City and Seattle, the Seattle School Board and county boards in
+            King, Pierce, Los Angeles and Miami-Dade counties. Washington filings cover 2025 and
+            2026.
           </p>
           <p className="mt-2">
             <Link href="/explore" className="link-quiet underline">
