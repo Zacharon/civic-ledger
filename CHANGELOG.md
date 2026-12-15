@@ -71,6 +71,10 @@ tagged; the first tag waits for the production-readiness gate and owner approval
   `close()` runs every cleanup step and then reports each failure instead of swallowing them.
 - The GitHub repository is now `Zacharon/tabulist` (owner, 2026-12-14); README links, the
   Render dev runbook and D4 point at the new name. The old URL redirects.
+- `scripts/backup/cli.ts restore --report` writes the report when the integrity comparison
+  fails, then exits non-zero; before, the failure threw first and no report was written. The
+  mismatch summary prints first, and if the report cannot be written the error names both
+  failures. A scratch-cleanup error no longer replaces a failed restore's own error.
 - Product name is now Tabulist (D4). Page titles, header and footer wordmark, error page,
   OpenAPI title, MCP instructions, private-site realm, methodology source names, the curated
   source name and the dev seed map publisher say Tabulist. Repository, package, database and
