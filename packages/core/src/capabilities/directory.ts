@@ -2,12 +2,13 @@ import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { defineCapability } from '../capability';
 import edition from './directory-data.json';
+import elections from './election-edition.json';
 import filingEditions from './filing-editions.json';
 import portals from './finance-portals.json';
 import schools from './local-schools.json';
 import west from './local-west.json';
 
-const kind = z.enum(['Officeholder', 'Candidate', 'Committee', 'Filing']);
+const kind = z.enum(['Officeholder', 'Candidate', 'Committee', 'Filing', 'Election', 'Historical']);
 const level = z.enum(['State', 'County', 'City', 'City and county', 'School board', 'Other']);
 const amount = z
   .string()
@@ -303,6 +304,33 @@ function load() {
       });
     }
   }
+  const candidates = z
+    .array(
+      z.object({
+        state: z.string(),
+        name: z.string(),
+        office: z.string(),
+        id: z.string(),
+        year: z.string(),
+        historical: z.boolean(),
+        url: z.url({ protocol: /^https$/ }),
+      }),
+    )
+    .parse(JSON.parse(gunzipSync(Buffer.from(elections.records, 'base64')).toString()));
+  for (const c of candidates) {
+    rows.push({
+      id: `election-${c.id}`,
+      name: c.name,
+      state: c.state,
+      place: c.state,
+      kind: c.historical ? 'Historical' : 'Election',
+      level: 'State',
+      source: c.url,
+      year: c.year,
+      office: c.office,
+      retrieved: elections.retrieved,
+    });
+  }
   rows.sort((a, b) => a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id));
   return rows.map((row) => ({
     row,
@@ -360,7 +388,7 @@ export const directoryList = defineCapability({
       .string()
       .regex(/^[A-Z]{2}$/)
       .optional(),
-    year: z.enum(['2025', '2026']).optional(),
+    year: z.enum(['2022', '2024', '2025', '2026']).optional(),
     district: z.string().max(30).optional(),
     sort: z.enum(['received', 'spent']).optional(),
     offset: z.number().int().min(0).max(10000000).default(0),
@@ -385,7 +413,9 @@ export const directoryList = defineCapability({
       ({ row, search }) =>
         (!input.place || normalize(row.place) === normalize(input.place)) &&
         (!input.district || row.office.endsWith(` · District ${input.district}`)) &&
-        (!input.kind || row.kind === input.kind) &&
+        (input.kind
+          ? row.kind === input.kind
+          : row.kind !== 'Historical' || input.year === '2022' || input.year === '2024') &&
         (!input.state || row.state === input.state) &&
         (!input.year || row.year === input.year) &&
         (!input.sort || row[input.sort] != null) &&

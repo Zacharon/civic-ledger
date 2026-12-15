@@ -8,6 +8,7 @@ const amount = z
   .regex(/^-?\d+(\.\d{1,2})?$/)
   .nullable();
 const committee = z.object({
+  state: z.string().nullable(),
   id: z.string().regex(/^C\d{8}$/),
   name: z.string(),
   through: z.string().nullable(),
@@ -27,6 +28,10 @@ export const committeesList = defineCapability({
   summary:
     'Federal Election Commission PAC and party summary, 2025–26. Search by name or FEC ID. Amounts in USD. Money sorts omit unavailable amounts.',
   input: z.strictObject({
+    state: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .optional(),
     q: z.string().trim().max(100).optional(),
     sort: z
       .enum(['name', 'receipts', 'disbursements', 'cash', 'toCommittees', 'independent'])
@@ -34,13 +39,14 @@ export const committeesList = defineCapability({
     offset: z.number().int().min(0).max(100000).default(0),
   }),
   output: z.object({
+    states: z.array(z.string()),
     retrieved: z.string(),
     cycle: z.literal(2026),
     total: z.number(),
     next: z.number().nullable(),
     items: z.array(committee.extend({ url: z.string() })),
   }),
-  async handler(_ctx, { q, sort, offset }) {
+  async handler(_ctx, { q, sort, offset, state }) {
     const demo = process.env.NEXT_PUBLIC_CIVIC_LEDGER_DEMO === '1';
     if (!demo)
       cache ??= committee
@@ -49,11 +55,15 @@ export const committeesList = defineCapability({
     const words = q?.toUpperCase().split(/\s+/) ?? [];
     const rows = (demo ? [] : (cache ?? [])).filter(
       (r) =>
+        (!state || r.state === state) &&
         (sort === 'name' || r[sort] !== null) &&
         words.every((w) => r.id.includes(w) || r.name.toUpperCase().includes(w)),
     );
     if (sort !== 'name') rows.sort((a, b) => Number(b[sort]) - Number(a[sort]));
     return {
+      states: demo
+        ? []
+        : [...new Set((cache ?? []).flatMap((r) => (r.state ? [r.state] : [])))].sort(),
       cycle: 2026 as const,
       retrieved: data.retrieved,
       total: rows.length,

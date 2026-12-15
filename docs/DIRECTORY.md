@@ -1,6 +1,6 @@
 # State and local records
 
-The December 14, 2026 base contains 16,303 records. On December 15, 209 more offices and 42,605 filing index entries brought the directory to 59,117 records. Counts refer to roles, source entries
+The December 14, 2026 base contains 16,303 records. On December 15, 209 more offices, 42,605 filing index entries and 11,524 election entries brought the default directory to 70,641 records. Another 12,484 historical candidate rows are available through a separate filter. Counts refer to roles, source entries
 or reporting years. A person may have multiple records. The federal Explore
 table and Races retain their own sources and update schedule.
 
@@ -41,12 +41,22 @@ School coverage excludes student representatives. Charlotte-Mecklenburg and Fair
 
 The directory returns filingPortals filtered by state, and filingCounts for all indexed states. The external links are separate from the searchable Filing rows. Index entries use Other when the source does not establish the level of government. They omit financial totals and may have different reporting periods. A filing year filter selects the dated Washington summaries. See the [publication guide](FINANCE_SOURCES.md) for access limits.
 
+## Nationwide collection
+
+The weekly Payment History workflow collects [Open States rosters](roster-refresh.md), [FEC committee summaries](COMMITTEES.md), candidate listings and historical cycles in independent review jobs. State campaign reporting systems still have [separate and partial coverage](FINANCE_SOURCES.md). Collection saves artifacts for 90 days. Publication requires review.
+
+Choose Election for the [2026 contest index](elections-national.md) covering 49 states and [New Jersey’s 2025 general election](newjersey.md). Names and contests adapted from [Call the Map](https://www.callthemap.com/results) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), including [civicAPI](https://civicapi.org), compiled from state and county election offices. Vermont and New Jersey use their own government lists. A candidate can appear under multiple offices, dates and sources. Listings do not establish incumbency, a win or money received.
+
+Choose Historical for state legislative candidates in the most recent available cycle per state, 2022 for 46 states and 2024 for four. Adapted from Bonica, Adam. 2024. [Database on Ideology, Money in Politics, and Elections, public version 4.0](https://data.stanford.edu/dime). Stanford University Libraries. Only state legislative candidate identifiers, names, office, district, state and cycle are used. No ideology scores, donor information or inferred dollar figures are included.
+
+Run `python -B scripts/finance/national.py history data/raw/national/review`. Combine reviewed history.json, candidates.json and nj.json from the same collection date there. Run `python -B scripts/finance/publish_candidates.py data/raw/national/review YYYY-MM-DD` using the retrieval date. This validates state coverage and creates the local candidate edition. Check data and run `pnpm check` before submission. Each collector refreshes its documented election period. New periods require explicit source and schema verification.
+
 ## Queries
 
 Use `GET /api/v1/directory.list?state=WA&year=2026&kind=Candidate&sort=received`
 or the same parameters on `/directory`. The MCP tool accepts the same fields.
 Optional filters include `q` (all words, accent insensitive), `state` (two capitals),
-`year`, `kind` (Officeholder, Candidate or Committee) and `level` (State, County,
+`year`, `kind` (Officeholder, Candidate, Committee, Filing, Election or Historical) and `level` (State, County,
 City, City and county, School board or Other), plus exact district suffix via `district`. Name order is the default. Use `sort=spent` or
 `sort=received` for descending amounts. Pass the returned `next` as `offset` for the
 next 25 records. The demo returns no directory rows.

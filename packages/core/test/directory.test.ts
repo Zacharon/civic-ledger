@@ -58,7 +58,9 @@ describe('directory.list • December public edition', () => {
   });
   it('links to external publishers separately from imported filings', async () => {
     const all = await find({});
-    expect(all.total).toBe(16512 + Object.values(all.filingCounts).reduce((a, b) => a + b, 0));
+    expect(all.total).toBe(
+      16512 + 11524 + Object.values(all.filingCounts).reduce((a, b) => a + b, 0),
+    );
     const co = await find({ state: 'CO', kind: 'Filing', q: '20265052176' });
     expect(co.total).toBe(1);
     expect(co.items[0]?.publisherId).toBe('20265052176');
@@ -80,6 +82,14 @@ describe('directory.list • December public edition', () => {
     const clark = await find({ state: 'NV', place: 'Clark County', level: 'County' });
     expect(clark.total).toBe(7);
     expect(clark.items.every((r) => r.place === 'Clark County')).toBe(true);
+  });
+  it('separates candidate listings and historical cycles from elected offices', async () => {
+    expect((await find({ kind: 'Election' })).total).toBe(11524);
+    expect((await find({ kind: 'Historical' })).total).toBe(12484);
+    expect((await find({ kind: 'Election', state: 'NJ', year: '2025' })).total).toBe(167);
+    expect((await find({ kind: 'Election', state: 'NJ', year: '2026' })).total).toBe(0);
+    expect((await find({ kind: 'Election', state: 'VT' })).total).toBe(313);
+    expect((await find({ kind: 'Officeholder', year: '2022' })).total).toBe(0);
   });
   it('finds state court filings under State', async () => {
     const input = { kind: 'Candidate', q: 'state supreme court justice' };
