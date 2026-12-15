@@ -4,9 +4,11 @@ Use **Trace campaign payments** on the homepage or follow an individual committe
 
 ## What the records cover
 
+Colorado adds 16,764 expenditure records dated October or November from the [2026 TRACER archive](https://tracer.sos.colorado.gov/PublicSite/DataDownload.aspx), bringing the four-state payment edition to 63,612 entries. The annual download had 107,418 records. The archive year and transaction year can differ. Colorado retains the filer ID, committee name, expenditure category, signed cents, source ID, date, amendment flags and reference. Recipient names and addresses are omitted. Use the archive record ID for verification. Never sum original and corrected records as net spending.
+
 Federal results come from the existing [FEC committee-to-candidate file](https://www.fec.gov/campaign-finance-data/contributions-committees-candidates-file-description/). They cover loaded 2026-cycle direct and in-kind contributions, including negative adjustments. The filing ID, candidate ID, committee ID, transaction type, date and database provenance are retained. Where a candidate master name cannot be joined by ID and cycle the ID remains visible. Links to a person require the existing person mapping. The candidate page is a source entry point. Use the submission ID to locate a particular row in the bulk file.
 
-The state editions were retrieved December 15, 2026. They contain 46,848 entries, including 401 negative amounts. The table counts entries, not unique vendors, payments received by officials or net spending.
+The three Socrata feeds by state were retrieved December 15, 2026. They contain 46,848 entries, including 401 negative amounts. The table counts entries, not unique vendors, payments received by officials or net spending.
 
 | Publisher | October | November | Included |
 | --- | ---: | ---: | --- |
@@ -19,7 +21,7 @@ State dates are the publishers' expenditure or schedule dates. Payees can be org
 
 ## Read interfaces
 
-`GET /api/v1/payments.list?source=HI&month=2026-11&q=ActBlue`, MCP `payments_list`, and `/payments` use the same registry entry. Sources are FEC (default), HI, NY and WA. Omit month for all available dates. Exact FEC IDs select the corresponding committee or candidate. Use the returned offset `next` for another 25 entries. The demo exposes no real payments.
+`GET /api/v1/payments.list?source=HI&month=2026-11&q=ActBlue`, MCP `payments_list`, and `/payments` use the same registry entry. Sources are FEC (default), CO, HI, NY and WA. Omit month for all available dates. Exact FEC IDs select the corresponding committee or candidate. Use the returned offset `next` for another 25 entries. The demo exposes no real payments.
 
 ## Refresh and history
 

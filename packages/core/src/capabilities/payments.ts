@@ -7,6 +7,7 @@ import oct from '../payments/2026-10.json';
 import nov from '../payments/2026-11.json';
 import { ProvenanceSchema } from '../schemas/common';
 import { provenanceFields, withProvenance } from '../schemas/provenance';
+import filingEditions from './filing-editions.json';
 import { containsPattern } from './person-card';
 
 const payment = z.object({
@@ -21,12 +22,30 @@ const payment = z.object({
   reference: z.string().nullable(),
 });
 const output = payment.extend({
+  amended: z.boolean().optional(),
+  amendment: z.boolean().optional(),
   retrieved: z.string(),
   url: z.string(),
   provenance: ProvenanceSchema.optional(),
   memberSlug: z.string().nullish(),
 });
 const editions = { '2026-10': oct, '2026-11': nov };
+let colorado: z.infer<typeof output>[] | undefined;
+function coloradoPayments() {
+  if (colorado) return colorado;
+  const { records, retrieved } = filingEditions.payments;
+  const raw: unknown[] = JSON.parse(gunzipSync(Buffer.from(records, 'base64')).toString());
+  colorado = raw.map((row) =>
+    output.parse({
+      ...(row as Record<string, unknown>),
+      feed: 'CO',
+      payee: null,
+      retrieved,
+      url: 'https://tracer.sos.colorado.gov/PublicSite/DataDownload.aspx',
+    }),
+  );
+  return colorado;
+}
 const cache = new Map<string, z.infer<typeof payment>[]>();
 function load(period: keyof typeof editions) {
   const existing = cache.get(period);
@@ -43,9 +62,9 @@ export const paymentsList = defineCapability({
   kind: 'read',
   audience: 'public',
   summary:
-    'Reported federal committee contributions to candidates in the 2026 cycle, or individual campaign expenditures in WA, NY (named entities) and HI in October and November 2026. Amounts are signed cents.',
+    'Reported federal committee contributions to candidates in the 2026 cycle, or individual campaign expenditures in WA, CO (filer and category), NY (named entities) and HI in October and November 2026. Amounts are signed cents.',
   input: z.strictObject({
-    source: z.enum(['FEC', 'WA', 'NY', 'HI']).default('FEC'),
+    source: z.enum(['FEC', 'WA', 'NY', 'HI', 'CO']).default('FEC'),
     month: z.enum(['2026-10', '2026-11']).optional(),
     q: z.string().trim().max(100).optional(),
     offset: z.int().min(0).max(1000000).default(0),
@@ -115,6 +134,15 @@ export const paymentsList = defineCapability({
     }
     const items: z.infer<typeof output>[] = [];
     const term = q?.toLowerCase();
+    if (source === 'CO') {
+      const rows = coloradoPayments().filter(
+        (r) =>
+          (!month || r.day?.startsWith(month)) &&
+          (!term ||
+            [r.payer, r.filer, r.key, r.category].some((v) => v?.toLowerCase().includes(term))),
+      );
+      return { items: rows.slice(offset, end), next: rows.length > end ? end : null };
+    }
     let index = 0;
     for (const period of ['2026-11', '2026-10'] as const) {
       if (month && period !== month) continue;

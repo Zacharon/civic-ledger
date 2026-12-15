@@ -43,9 +43,14 @@ beforeAll(async () => {
 
   cases = {
     'address.lookup': [{ address: 'Seattle City Hall', consent: true }],
-    'payments.list': [{}, { source: 'HI', month: '2026-11', q: 'ActBlue' }],
+    'payments.list': [
+      {},
+      { source: 'HI', month: '2026-11', q: 'ActBlue' },
+      { source: 'CO', q: '1732536' },
+    ],
     'committees.list': [{ q: 'C00000059' }, { sort: 'independent', offset: 25 }],
     'directory.list': [
+      { state: 'CO', kind: 'Filing', q: '20265052176' },
       { state: 'NV', place: 'Clark County' },
       { state: 'CO', place: 'Denver' },
       { state: 'WA', kind: 'Candidate', offset: 25 },
