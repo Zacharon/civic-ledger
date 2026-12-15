@@ -187,8 +187,8 @@ a concurrent run of another source waits at its own refresh, up to the lock time
 
 | Probe | Path | Touches the database | Use for |
 |---|---|---|---|
-| Liveness | `GET /api/live` (also `HEAD`) | No: `200 {"status":"live"}`, `no-store`, not rate limited | Restart-on-failure. A database outage must not make it fail. |
-| Readiness | `GET /api/health` | Yes (round trip, timeout) | Load balancer / uptime probe. 503 only when the database is down. |
+| Liveness | `GET /api/live` (also `HEAD`) | No: `200 {"status":"live"}`, `no-store`, not rate limited | Restart-on-failure, and Render's `healthCheckPath` in both Blueprints. A database outage must not make it fail. |
+| Readiness | `GET /api/health` | Yes (round trip, timeout) | Uptime checker and the operations monitor. 503 only when the database is down. Not the platform health check: its `health` rate-limit rule is one shared bucket under `RATE_LIMIT_SINGLE_BUCKET=1`, so outside traffic could fail the probe. |
 | Freshness | `GET /api/health?strict=1` | Yes | The ingest-freshness alert. 503 when any source is stale. |
 
 Do **not** use `GET /` for liveness: the home page reads four capabilities from the

@@ -65,6 +65,8 @@ tagged; the first tag waits for the production-readiness gate and owner approval
   `{ kind: 'pglite', archive }` to load a gzipped data-directory dump into memory.
 - The dev-tree audit exception for picomatch (GHSA-fc5q-39xc-vjpf, A97) is removed: GitHub
   withdrew the advisory on 2026-11-18, and the exception's 2026-12-17 expiry would have failed CI.
+- Production `render.yaml` health-checks `/api/live` (never rate limited), as the dev
+  Blueprint does, instead of `/api/health`, whose rate-limit bucket outside traffic shares.
 - Product name is now Tabulist (D4). Page titles, header and footer wordmark, error page,
   OpenAPI title, MCP instructions, private-site realm, methodology source names, the curated
   source name and the dev seed map publisher say Tabulist. Repository, package, database and
