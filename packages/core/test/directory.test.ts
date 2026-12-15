@@ -58,7 +58,18 @@ describe('directory.list • December public edition', () => {
   });
   it('links to external publishers separately from imported filings', async () => {
     const all = await find({});
-    expect(all.total).toBe(16512);
+    expect(all.total).toBe(16512 + Object.values(all.filingCounts).reduce((a, b) => a + b, 0));
+    const co = await find({ state: 'CO', kind: 'Filing', q: '20265052176' });
+    expect(co.total).toBe(1);
+    expect(co.items[0]?.publisherId).toBe('20265052176');
+    expect(all.filingCounts.CO).toBe(1784);
+    expect(Object.keys(all.filingCounts).sort()).toEqual(
+      all.filingPortals.map((p) => p.state).sort(),
+    );
+    expect((await find({ state: 'CA', kind: 'Filing' })).items[0]?.url).toContain(
+      'www.sos.ca.gov/',
+    );
+    expect((await find({ state: 'OH', place: 'Franklin County', kind: 'Filing' })).total).toBe(45);
     expect(new Set(all.filingPortals.map((p) => p.state)).size).toBe(16);
     const tx = await find({ state: 'TX', kind: 'Candidate' });
     expect(tx.total).toBe(0);

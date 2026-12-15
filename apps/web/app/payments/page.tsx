@@ -52,6 +52,7 @@ export default async function Payments({
             className="field block w-full h-11 bg-surface"
           >
             <option value="FEC">Federal contributions</option>
+            <option value="CO">Colorado</option>
             <option value="HI">Hawaii</option>
             <option value="NY">New York</option>
             <option value="WA">Washington</option>
@@ -86,7 +87,9 @@ export default async function Payments({
       <p className="text-sm text-ink-2 py-4 border-b-2 border-ink">
         {!query.has('source') || query.get('source') === 'FEC'
           ? '2026 cycle · Committee contributions to candidates, including in-kind entries. Negative amounts can be adjustments. The FEC submission ID identifies each record.'
-          : 'October and November 2026 · State campaign expenditures, including adjustments and grouped expenses. New York covers payments with a named entity. These are filing entries, not reconciled totals.'}{' '}
+          : query.get('source') === 'CO'
+            ? 'October and November 2026 · Colorado TRACER 2026 archive. Search by filer, category or record ID. Amended entries remain visible alongside corrections. Recipient names are omitted.'
+            : 'October and November 2026 · State campaign expenditures, including adjustments and grouped expenses. New York covers payments with a named entity. These are filing entries, not reconciled totals.'}{' '}
         <Link className="link" href="/payments">
           Reset filters
         </Link>
@@ -120,9 +123,15 @@ export default async function Payments({
             </div>
             <div className="min-w-0 wrap-anywhere">
               <p className="text-sm text-ink-2">
-                {r.feed === 'FEC' ? 'Candidate campaign' : 'Reported recipient'}
+                {r.feed === 'FEC'
+                  ? 'Candidate campaign'
+                  : r.feed === 'CO'
+                    ? 'Expenditure type'
+                    : 'Reported recipient'}
               </p>
-              <p className="font-semibold">{r.payee ?? r.reference ?? 'Recipient unavailable'}</p>
+              <p className="font-semibold">
+                {r.feed === 'CO' ? r.category : (r.payee ?? r.reference ?? 'Recipient unavailable')}
+              </p>
               {r.memberSlug && (
                 <p className="text-sm flex flex-wrap gap-3">
                   {['Promises', 'Votes', 'Platform'].map((label) => (
@@ -137,18 +146,27 @@ export default async function Payments({
                 </p>
               )}
               <p className="text-sm">
-                {r.category === '24K'
-                  ? 'Direct contribution'
-                  : r.category === '24Z'
-                    ? 'In-kind contribution'
-                    : r.category}
+                {r.feed === 'CO'
+                  ? [r.amended && 'Amended entry', r.amendment && 'Correction']
+                      .filter(Boolean)
+                      .join(' · ')
+                  : r.category === '24K'
+                    ? 'Direct contribution'
+                    : r.category === '24Z'
+                      ? 'In-kind contribution'
+                      : r.category}
               </p>
             </div>
             <div className="md:text-right">
               <strong className="num text-xl">{usd.format(r.amountCents / 100)}</strong>
               <p className="text-sm">
                 <a className="link" href={r.url}>
-                  {r.feed === 'FEC' ? `FEC · ${r.reference}` : 'Source record'} ↗
+                  {r.feed === 'FEC'
+                    ? `FEC · ${r.reference}`
+                    : r.feed === 'CO'
+                      ? 'TRACER archive'
+                      : 'Source record'}{' '}
+                  ↗
                 </a>
               </p>
               <p className="text-xs text-ink-2">Retrieved {r.retrieved}</p>

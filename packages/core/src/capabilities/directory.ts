@@ -2,11 +2,12 @@ import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { defineCapability } from '../capability';
 import edition from './directory-data.json';
+import filingEditions from './filing-editions.json';
 import portals from './finance-portals.json';
 import schools from './local-schools.json';
 import west from './local-west.json';
 
-const kind = z.enum(['Officeholder', 'Candidate', 'Committee']);
+const kind = z.enum(['Officeholder', 'Candidate', 'Committee', 'Filing']);
 const level = z.enum(['State', 'County', 'City', 'City and county', 'School board', 'Other']);
 const amount = z
   .string()
@@ -24,6 +25,7 @@ const record = z.object({
   retrieved: z.string().optional(),
   county: z.string().optional(),
   status: z.string().optional(),
+  publisherId: z.string().optional(),
   year: z.string().optional(),
   term: z.string().nullish(),
   received: amount,
@@ -268,6 +270,39 @@ function load() {
       );
     }
   }
+  for (const [state, archive] of Object.entries(filingEditions)) {
+    if (state === 'payments') continue;
+    const entries = z
+      .array(
+        z.object({
+          name: z.string(),
+          id: z.string(),
+          office: z.string(),
+          url: z.url({ protocol: /^https$/ }),
+        }),
+      )
+      .parse(JSON.parse(gunzipSync(Buffer.from(archive.records, 'base64')).toString()));
+    for (const entry of entries) {
+      rows.push({
+        state,
+        place:
+          (
+            { AZ: 'Phoenix', OR: 'Portland', WI: 'Madison', OH: 'Franklin County' } as Record<
+              string,
+              string
+            >
+          )[state] ?? state,
+        level: 'Other',
+        kind: 'Filing',
+        id: `filing-${state}-${entry.id}`,
+        publisherId: /^[0-9a-f]{32,64}$/i.test(entry.id) ? undefined : entry.id,
+        name: entry.name,
+        office: entry.office,
+        source: entry.url,
+        retrieved: archive.retrieved,
+      });
+    }
+  }
   rows.sort((a, b) => a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id));
   return rows.map((row) => ({
     row,
@@ -280,6 +315,7 @@ function load() {
         row.state,
         row.year,
         row.status,
+        row.publisherId,
       ].join(' '),
     ),
   }));
@@ -287,6 +323,9 @@ function load() {
 let cache: ReturnType<typeof load> | undefined;
 
 function sourceUrl(row: z.infer<typeof record>) {
+  if (row.kind === 'Filing' && row.state === 'CA') {
+    return publishers.find((p) => p.state === 'CA')?.url ?? row.source;
+  }
   if (row.source.startsWith('https://')) return row.source;
   if (row.source === 'pdc')
     return `https://data.wa.gov/resource/3h9x-7bvm.json?id=${encodeURIComponent(row.id)}`;
@@ -311,7 +350,7 @@ export const directoryList = defineCapability({
   kind: 'read',
   audience: 'public',
   summary:
-    'Search the dated state and local roster and Washington campaign filings. Amounts are USD strings or unavailable. A filing does not establish election or active status.',
+    'Search state and local rosters, Washington campaign filings and state filing indexes. Use Filing for additional publisher indexes. Amounts are USD strings or unavailable. A filing does not establish election or active status.',
   input: z.strictObject({
     q: z.string().max(100).optional(),
     place: z.string().trim().min(1).max(150).optional(),
@@ -324,10 +363,11 @@ export const directoryList = defineCapability({
     year: z.enum(['2025', '2026']).optional(),
     district: z.string().max(30).optional(),
     sort: z.enum(['received', 'spent']).optional(),
-    offset: z.number().int().min(0).max(100000).default(0),
+    offset: z.number().int().min(0).max(10000000).default(0),
   }),
   output: z.object({
     filingPortals: portalSchema,
+    filingCounts: z.record(z.string(), z.number()),
     retrieved: z.string(),
     total: z.number(),
     states: z.array(z.string()),
@@ -359,6 +399,13 @@ export const directoryList = defineCapability({
     const end = input.offset + 25;
     return {
       filingPortals: demo ? [] : publishers.filter((p) => !input.state || input.state === p.state),
+      filingCounts: demo
+        ? {}
+        : Object.fromEntries(
+            Object.entries(filingEditions)
+              .filter(([k]) => k !== 'payments')
+              .map(([k, v]) => [k, v.count]),
+          ),
       retrieved: edition.retrieved,
       total: matches.length,
       states: [...new Set(rows.map((r) => r.row.state))].sort(),

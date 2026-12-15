@@ -1,6 +1,15 @@
 # Where to check state campaign filings
 
-Checked December 15, 2026. These 16 agencies publish additional records that readers can check directly. Tabulist has not imported these sources. The [payment guide](PAYMENTS.md) lists the feeds currently used for the campaign payments page.
+The December 15, 2026 edition adds 42,605 searchable index entries across 16 states. Use **Record → Filing** in the directory. Some entries refer to the same filer across multiple reports. The publisher links below are research starting points. The import notes identify the actual files and the local alternatives where statewide collection was unavailable.
+
+| Edition | Records | Scope |
+| --- | ---: | --- |
+| [West](finance-west.md) | 17,998 | California and Texas registries, Idaho spending chart labels, Phoenix and Portland programs |
+| [Midwest](finance-midwest.md) | 5,582 | Illinois and Minnesota committees, Madison finance reports, Michigan primary listings and Franklin County ballot choices in Ohio |
+| [East and South](finance-east.md) | 17,241 | Florida and Louisiana committees, Massachusetts candidate filers, North Carolina candidate listings and Pennsylvania reports |
+| [Colorado TRACER](https://tracer.sos.colorado.gov/PublicSite/DataDownload.aspx) | 1,784 | Distinct committee IDs in the 2026 expenditure archive. The name comes from the latest expenditure date, with the record key breaking ties. |
+
+The [payment guide](PAYMENTS.md) covers individual transactions. Michigan, North Carolina and Ohio provide election records only here. The North Carolina statewide finance search returned HTTP 403 during verification. The Wisconsin, Arizona and Oregon imports are municipal selections. Idaho labels must not be used as unique person IDs.
 
 Start with the office, election year and committee name. Use the publisher's registration ID to distinguish committees with similar names. Check the filing period and amendments before comparing figures. A payment reported by an independent group may concern a candidate without going to the candidate's campaign.
 
@@ -23,7 +32,13 @@ Start with the office, election year and committee name. Use the publisher's reg
 | TX | [Texas Ethics Commission](https://webservices.ethics.state.tx.us/search/cf/) | Select custom report search or the campaign finance CSV database. Check the archive date before comparing it with an individual filing. |
 | WI | [Wisconsin Ethics Commission](https://ethics.wi.gov/Pages/CampaignFinance/ViewReports.aspx) | Use filed reports, transactions or registered committees. For local candidate and local referendum filings, check the relevant local clerk. |
 
-## Verification and limits
+## Automated collection and review
+
+The Payment History workflow runs independent jobs for all 16 states on Tuesdays at 08:43 UTC when enabled and on manual dispatch. A failed state leaves the previous publication intact. Each successful job saves a compressed JSON edition for 90 days, with a SHA-256 of sorted normalized rows, a retrieval date and the requested year. Colorado also saves an expenditure file. The first edition uses 2026 election files and current registries. Verify new year URLs and schemas before changing the election edition. California, Florida, Massachusetts and Texas use current registers. Other jobs keep refreshing 2026 until reviewed.
+
+Run `python -B scripts/finance/import_states.py CO data/raw/review-new` with a fresh directory, substituting any state code above. After reviewing row counts, source links, identifiers and contact-field exclusions, place approved state files in one folder. Include the matching Colorado expenditure file when updating CO. Run `python -B scripts/finance/review.py data/raw/review-new packages/core/src/capabilities/filing-editions.json`. It retains other states. Run `pnpm check` and review the change before publication. Scheduled collection never writes to the live database or automatically commits or deploys.
+
+## Original portal discovery and limits
 
 OSINT Forge’s Source Discovery Engine extracted agency links from the [FEC directory of state election offices](https://www.fec.gov/introduction-campaign-finance/how-to-research-public-records/state-election-offices/). Its proposals include navigation links. Each filing portal above was checked separately against the publisher’s page or indexed content. No Forge connector was enabled.
 

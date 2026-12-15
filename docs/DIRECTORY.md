@@ -1,6 +1,6 @@
 # State and local records
 
-The December 14, 2026 base contains 16,303 records. On December 15, 209 more offices brought the directory to 16,512 records. Counts refer to roles
+The December 14, 2026 base contains 16,303 records. On December 15, 209 more offices and 42,605 filing index entries brought the directory to 59,117 records. Counts refer to roles, source entries
 or reporting years. A person may have multiple records. The federal Explore
 table and Races retain their own sources and update schedule.
 
@@ -39,7 +39,7 @@ No donor names, personal contact fields or recipient-level vendor payments are i
 
 School coverage excludes student representatives. Charlotte-Mecklenburg and Fairfax include district seats only. Salt Lake City excludes the appointed Precinct 5 seat. Local coverage is partial.
 
-The directory also returns filingPortals for 16 states, filtered by state. These links point to external agency records and do not contribute to result counts. See the [publication guide](FINANCE_SOURCES.md) for access limits.
+The directory returns filingPortals filtered by state, and filingCounts for all indexed states. The external links are separate from the searchable Filing rows. Index entries use Other when the source does not establish the level of government. They omit financial totals and may have different reporting periods. A filing year filter selects the dated Washington summaries. See the [publication guide](FINANCE_SOURCES.md) for access limits.
 
 ## Queries
 

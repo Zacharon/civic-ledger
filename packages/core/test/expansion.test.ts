@@ -6,6 +6,17 @@ describe('payment and address records', () => {
   const db = useSeededDb();
   afterEach(() => vi.unstubAllGlobals());
   it('retains individual payments, including cents and source keys', async () => {
+    const co = await dispatch(
+      'payments.list',
+      { source: 'CO', month: '2026-11', q: '1732536' },
+      db.ctx(),
+    );
+    expect(co.items.find((row) => row.key === '1732536')).toMatchObject({
+      amountCents: -304,
+      amendment: true,
+      reference: '1732534',
+      payee: null,
+    });
     const result = await dispatch(
       'payments.list',
       { source: 'HI', month: '2026-11', q: 'ActBlue Hawaii' },

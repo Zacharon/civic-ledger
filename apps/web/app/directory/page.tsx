@@ -47,7 +47,7 @@ export default async function Directory({
           </Link>
           <h1 className="page-title mt-4">State and local records</h1>
           <p className="mt-3 hidden sm:block max-w-xl text-lg text-ink-2">
-            Find your state legislators, local officials and Washington campaign filings.
+            Find your state legislators, local officials and campaign filings.
           </p>
         </div>
         <aside className="border-l-2 border-accent pl-5 text-sm leading-relaxed">
@@ -55,7 +55,8 @@ export default async function Directory({
           <p>
             All 50 state rosters, selected mayors, councils, county boards and school boards. Denver
             and San Francisco appear under both city and county filters. This directory includes
-            Washington filings for 2025 and 2026.
+            Washington filings for 2025 and 2026. Choose Filing to search additional state and local
+            indexes.
           </p>
           <p className="mt-2">
             <Link href="/explore" className="link-quiet underline">
@@ -107,7 +108,7 @@ export default async function Directory({
         {(
           [
             ['state', 'State', states],
-            ['kind', 'Record', ['Officeholder', 'Candidate', 'Committee']],
+            ['kind', 'Record', ['Officeholder', 'Candidate', 'Committee', 'Filing']],
             ['year', 'Filing year', ['2026', '2025']],
             [
               'level',
@@ -157,11 +158,13 @@ export default async function Directory({
       {result.data.filingPortals.length > 0 && (
         <details className="border-b border-rule py-4 text-sm" open={query.has('state')}>
           <summary className="font-semibold cursor-pointer text-accent">
-            Find campaign filings on state websites ({result.data.filingPortals.length})
+            Campaign records by state ({result.data.filingPortals.length})
           </summary>
           <p className="mt-2 max-w-3xl">
-            These publishers host additional records outside Tabulist. Search by committee and
-            election year. Local candidates may file with a city or county clerk.
+            State websites link to original reports. Indexed records come from the sources linked in
+            each row. Arizona, Oregon and Wisconsin cover selected cities. Michigan, North Carolina
+            and Ohio show candidate or ballot listings, with Ohio limited to Franklin County. Idaho
+            entries are spending chart labels and may include surnames alone.
           </p>
           <ul className="grid gap-3 mt-4 md:grid-cols-2">
             {result.data.filingPortals.map((p) => (
@@ -169,14 +172,23 @@ export default async function Directory({
                 <a href={p.url} className="link">
                   {p.state} · {p.publisher} ↗
                 </a>
-                <p className="text-ink-2 text-xs">
-                  {p.checked} ·{' '}
-                  {p.evidence === 'search index'
-                    ? 'Found via search. Direct access unconfirmed.'
-                    : p.evidence === 'application shell'
-                      ? 'Requires JavaScript'
-                      : 'Publisher page checked'}
-                </p>
+                {result.data.filingCounts[p.state] ? (
+                  <p>
+                    <Link className="link" href={`/directory?kind=Filing&state=${p.state}`}>
+                      Browse {result.data.filingCounts[p.state]?.toLocaleString('en-US')} indexed
+                      records
+                    </Link>
+                  </p>
+                ) : (
+                  <p className="text-ink-2 text-xs">
+                    {p.checked} ·{' '}
+                    {p.evidence === 'search index'
+                      ? 'Found via search. Direct access unconfirmed.'
+                      : p.evidence === 'application shell'
+                        ? 'Requires JavaScript'
+                        : 'Publisher page checked'}
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -194,8 +206,9 @@ export default async function Directory({
       <details className="border-b border-rule py-3 text-sm text-ink-2">
         <summary className="cursor-pointer font-semibold">What counts as a record?</summary>
         <p className="mt-2 max-w-3xl">
-          Each row is a roster entry or a filing for one year. Rosters may lag office changes. A
-          filing can include a withdrawn candidate and does not establish who won. Contributions and
+          Filing indexes show publisher records, which may include historical registrations. Filing
+          year filters apply only to dated filings. Rosters may lag office changes. A filing can
+          include a withdrawn candidate and does not establish who won. Contributions and
           expenditures are reported by campaigns or committees, not personal income. Unavailable
           means a report or amount is missing.
         </p>
@@ -233,9 +246,11 @@ export default async function Directory({
                   ? `WA disclosure · ${r.id}`
                   : r.source === 'king'
                     ? 'King County Council'
-                    : r.retrieved
-                      ? `Official roster · ${r.retrieved}`
-                      : 'Open States'}{' '}
+                    : r.kind === 'Filing'
+                      ? `${/\.(zip|xlsx|txt|csv)$/i.test(r.url) ? 'Download source file' : 'Publisher'} · ${r.retrieved}`
+                      : r.retrieved
+                        ? `Official roster · ${r.retrieved}`
+                        : 'Open States'}{' '}
                 ↗
               </a>
             </div>
@@ -258,7 +273,21 @@ export default async function Directory({
               </p>
               {r.status && <p className="mt-1 text-sm text-ink-2">{r.status}</p>}
             </div>
-            {r.kind === 'Officeholder' ? (
+            {r.kind === 'Filing' ? (
+              <div className="text-sm wrap-anywhere">
+                {r.publisherId && <>Source ID · {r.publisherId}</>}
+                {r.state === 'CO' && (
+                  <p>
+                    <Link
+                      className="link"
+                      href={`/payments?source=CO&q=${encodeURIComponent(r.publisherId ?? '')}`}
+                    >
+                      Search October and November expenditures
+                    </Link>
+                  </p>
+                )}
+              </div>
+            ) : r.kind === 'Officeholder' ? (
               <p className="text-sm text-ink-2">
                 {r.term ? `Listed term ends ${r.term}` : 'Roster entry'}
               </p>

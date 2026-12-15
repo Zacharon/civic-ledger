@@ -9,6 +9,31 @@ concurrency:
   group: payment-history
   cancel-in-progress: false
 jobs:
+  state-index:
+    if: vars.TABULIST_PAYMENT_HISTORY == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        state: [AZ, CA, CO, FL, ID, IL, LA, MA, MI, MN, NC, OH, OR, PA, TX, WI]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate normalized state rows and collect an independent edition
+        env:
+          STATE: ${{ matrix.state }}
+        run: |
+          python3 -B -m unittest discover -s scripts/finance
+          python3 -B scripts/finance/import_states.py "$STATE" review
+      - uses: actions/upload-artifact@v7
+        with:
+          name: state-${{ matrix.state }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: review/
+          if-no-files-found: error
+          retention-days: 90
   collect:
     if: vars.TABULIST_PAYMENT_HISTORY == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
