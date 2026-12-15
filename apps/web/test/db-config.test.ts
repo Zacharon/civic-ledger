@@ -57,6 +57,22 @@ describe('bundled-data build database', () => {
     globalThis.__civicLedgerBundleArchive = undefined;
   });
 
+  // Dumping a PGlite data directory takes seconds on slower machines, and the tamper cases
+  // change only the manifest, so each kind's archive is built once and its bytes reused.
+  const archives = new Map<'demo' | 'snapshot', Promise<Buffer>>();
+  async function archiveBytes(data: 'demo' | 'snapshot'): Promise<Buffer> {
+    const handle = createDb({ kind: 'pglite' });
+    if (handle.kind !== 'pglite') throw new Error('unreachable');
+    try {
+      await handle.client.exec(
+        `create table person (name text); insert into person values ('${data}')`,
+      );
+      return Buffer.from(await (await handle.client.dumpDataDir('gzip')).arrayBuffer());
+    } finally {
+      await handle.close();
+    }
+  }
+
   /** An archive and manifest as the build writes them: a real gzipped PGlite data directory. */
   async function bundle(
     data: 'demo' | 'snapshot' = 'demo',
@@ -64,13 +80,12 @@ describe('bundled-data build database', () => {
   ): Promise<string> {
     const dir = mkdtempSync(join(tmpdir(), 'civic-bundle-'));
     made.push(dir);
-    const handle = createDb({ kind: 'pglite' });
-    if (handle.kind !== 'pglite') throw new Error('unreachable');
-    await handle.client.exec(
-      `create table person (name text); insert into person values ('${data}')`,
-    );
-    const bytes = Buffer.from(await (await handle.client.dumpDataDir('gzip')).arrayBuffer());
-    await handle.close();
+    let built = archives.get(data);
+    if (!built) {
+      built = archiveBytes(data);
+      archives.set(data, built);
+    }
+    const bytes = await built;
     writeFileSync(join(dir, BUNDLE_ARCHIVE), bytes);
     const manifest: Record<string, unknown> = {
       version: 3,
