@@ -89,6 +89,19 @@ for (const width of [320, 390]) {
     const comparison = page.getByRole('region', { name: 'Comparison', exact: true });
     const removeLinks = comparison.getByRole('link', { name: /^Remove / });
     await expect(removeLinks).toHaveCount(4);
+    const names = comparison.locator('ul li a');
+    await expect(names).toHaveCount(4);
+    // The clickable block can fit even while its text spills into the next member's name.
+    const nameOverflow = await names.evaluateAll((links) =>
+      links.map((link) => {
+        const column = link.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(link);
+        const text = range.getBoundingClientRect();
+        return Math.max(0, column.left - text.left, text.right - column.right);
+      }),
+    );
+    expect.soft(Math.max(...nameOverflow), 'Member names fit their columns').toBeLessThanOrEqual(1);
     // Reproduce the old negative margin without changing the application or its data.
     if (proof && width === 320 && process.env.COMPARE_NEGATIVE === '1') {
       await removeLinks.evaluateAll((links) => {
@@ -154,7 +167,6 @@ for (const width of [320, 390]) {
     await page.reload();
     await expect(removeLinks).toHaveCount(3);
     expect(ids()).toBe(three.join(','));
-    const names = comparison.locator('ul li a');
     await expect(names).toHaveText(['Avery Ashvale', 'Cameron Corrowind', 'Dana Dunmere']);
     if (proof) await page.screenshot({ path: info.outputPath('after.png'), fullPage: true });
 
@@ -182,6 +194,7 @@ for (const width of [320, 390]) {
             afterReload: ids()?.split(','),
             pageWidth,
             targets,
+            nameOverflow,
             meterOverflow,
             groupInsets,
             desktopWidth: 1440,

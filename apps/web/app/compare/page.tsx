@@ -329,7 +329,7 @@ function ComparePhone({
           <li key={p.slug} className="min-w-0">
             <Link
               href={profileHref(p.slug, ids)}
-              className="link-quiet flex min-h-11 items-center py-1 text-sm leading-tight font-semibold break-words"
+              className="link-quiet flex min-h-11 items-center py-1 text-sm leading-tight font-semibold wrap-anywhere"
             >
               {p.fullName}
             </Link>
