@@ -1,6 +1,6 @@
 # State and local records
 
-The December 14, 2026 base contains 16,303 records. On December 15, 105 more offices brought the directory to 16,408 records. Counts refer to roles
+The December 14, 2026 base contains 16,303 records. On December 15, 209 more offices brought the directory to 16,512 records. Counts refer to roles
 or reporting years. A person may have multiple records. The federal Explore
 table and Races retain their own sources and update schedule.
 
@@ -15,6 +15,20 @@ table and Races retain their own sources and update schedule.
 | [Los Angeles County](https://bos.lacounty.gov/) | 5 | County supervisor districts |
 | [Seattle](https://seattle.gov/council/members) | 9 | Seven council districts and two at-large positions |
 | [Seattle Public Schools](https://www.seattleschools.org/about/school-board/meet-the-board/) | 7 | School board districts |
+| [Maricopa County](https://www.maricopa.gov/224/Board-of-Supervisors) | 5 | County supervisor |
+| [San Francisco](https://media.api.sf.gov/documents/18277_CityCounty_of_San_Francisco_2026F_GOBs_OS.pdf#page=5) | 11 | Supervisor |
+| [Denver](https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Denver-City-Council/Council-Members-Websites-Info) | 13 | City council |
+| [Missoula County](https://www.missoulacounty.gov/departments/commissioners/meet-your-commissioners/) | 3 | County commissioner |
+| [Clark County](https://www.clarkcountynv.gov/government/board_of_county_commissioners/) | 7 | County commissioner |
+| [Washoe County](https://www.washoecounty.gov/bcc/profile/index.php) | 5 | County commissioner |
+| [Multnomah County](https://multco.us/elected/board-county-commissioners) | 5 | County commissioner |
+| [Salt Lake County](https://www.saltlakecounty.gov/council/) | 9 | County council |
+| [Dallas Independent School District](https://www.dallasisd.org/board-of-trustees/board-members/) | 9 | Trustee |
+| [Metropolitan Nashville Public Schools](https://www.mnps.org/about/board-of-education) | 9 | Board of Education member |
+| [Albuquerque Public Schools](https://www.aps.edu/about-us/board/board-members) | 7 | Board of Education member |
+| [Charlotte-Mecklenburg Schools](https://www.cmsk12.org/board/board-members) | 6 | Board of Education member |
+| [Fairfax County Public Schools](https://www.fcps.edu/about-fcps/leadership/school-board/school-board-members) | 9 | School board member |
+| [Salt Lake City School District](https://www.slcschools.org/board-of-education-home) | 6 | Board of Education member |
 | [Washington PDC](https://data.wa.gov/Politics/Campaign-Finance-Summary/3h9x-7bvm) | 5,431 candidate and 3,066 committee records | 2025 and 2026 filings, including discontinued campaigns and out-of-state committees reporting in Washington. |
 
 The directory describes what each publisher listed. It does not resolve identities across publishers,
@@ -22,6 +36,10 @@ certify incumbency or infer a winner. The original filing can change after retri
 Contributions and expenditures are separate US dollar amounts. An absent report or amount
 is null. Sorting by either amount includes reported zeroes and excludes missing values.
 No donor names, personal contact fields or recipient-level vendor payments are imported.
+
+School coverage excludes student representatives. Charlotte-Mecklenburg and Fairfax include district seats only. Salt Lake City excludes the appointed Precinct 5 seat. Local coverage is partial.
+
+The directory also returns filingPortals for 16 states, filtered by state. These links point to external agency records and do not contribute to result counts. See the [publication guide](FINANCE_SOURCES.md) for access limits.
 
 ## Queries
 

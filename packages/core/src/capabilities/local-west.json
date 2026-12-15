@@ -1,0 +1,140 @@
+[
+  {
+    "state": "AZ",
+    "level": "County",
+    "place": "Maricopa County",
+    "title": "County supervisor",
+    "source": "https://www.maricopa.gov/224/Board-of-Supervisors",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Mark Stewart",
+      "District 2": "Thomas Galvin",
+      "District 3": "Kate Brophy McGee",
+      "District 4": "Debbie Lesko",
+      "District 5": "Steve Gallardo"
+    }
+  },
+  {
+    "state": "CA",
+    "level": "City and county",
+    "place": "San Francisco",
+    "title": "Supervisor",
+    "source": "https://media.api.sf.gov/documents/18277_CityCounty_of_San_Francisco_2026F_GOBs_OS.pdf#page=5",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Connie Chan",
+      "District 2": "Stephen Sherrill",
+      "District 3": "Danny Sauter",
+      "District 4": "Alan Wong",
+      "District 5": "Bilal Mahmood",
+      "District 6": "Matt Dorsey",
+      "District 7": "Myrna Melgar",
+      "District 8": "Rafael Mandelman",
+      "District 9": "Jackie Fielder",
+      "District 10": "Shamann Walton",
+      "District 11": "Chyanne Chen"
+    }
+  },
+  {
+    "state": "CO",
+    "level": "City and county",
+    "place": "Denver",
+    "title": "City council",
+    "source": "https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Denver-City-Council/Council-Members-Websites-Info",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Amanda P. Sandoval",
+      "District 2": "Kevin Flynn",
+      "District 3": "Jamie Torres",
+      "District 4": "Diana Romero Campbell",
+      "District 5": "Amanda Sawyer",
+      "District 6": "Paul Kashmann",
+      "District 7": "Flor Alvidrez",
+      "District 8": "Shontel M. Lewis",
+      "District 9": "Darrell Watson",
+      "District 10": "Chris Hinds",
+      "District 11": "Stacie Gilmore",
+      "At-large seat A": "Serena Gonzales-Gutierrez",
+      "At-large seat B": "Melissa Mejía"
+    }
+  },
+  {
+    "state": "MT",
+    "level": "County",
+    "place": "Missoula County",
+    "title": "County commissioner",
+    "source": "https://www.missoulacounty.gov/departments/commissioners/meet-your-commissioners/",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Juanita Vero",
+      "District 2": "Dave Strohmaier",
+      "District 3": "Josh Slotnick"
+    }
+  },
+  {
+    "state": "NV",
+    "level": "County",
+    "place": "Clark County",
+    "title": "County commissioner",
+    "source": "https://www.clarkcountynv.gov/government/board_of_county_commissioners/",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District A": "Michael Naft",
+      "District B": "Marilyn Kirkpatrick",
+      "District C": "April Becker",
+      "District D": "William McCurdy II",
+      "District E": "Tick Segerblom",
+      "District F": "Justin Jones",
+      "District G": "James B. Gibson"
+    }
+  },
+  {
+    "state": "NV",
+    "level": "County",
+    "place": "Washoe County",
+    "title": "County commissioner",
+    "source": "https://www.washoecounty.gov/bcc/profile/index.php",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Alexis Hill",
+      "District 2": "Michael Clark",
+      "District 3": "Mariluz Garcia",
+      "District 4": "Clara Andriola",
+      "District 5": "Jeanne Herman"
+    }
+  },
+  {
+    "state": "OR",
+    "level": "County",
+    "place": "Multnomah County",
+    "title": "County commissioner",
+    "source": "https://multco.us/elected/board-county-commissioners",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Meghan Moyer",
+      "District 2": "Shannon Singleton",
+      "District 3": "Julia Brim-Edwards",
+      "District 4": "Vince Jones-Dixon",
+      "Chair at large": "Jessica Vega Pederson"
+    }
+  },
+  {
+    "state": "UT",
+    "level": "County",
+    "place": "Salt Lake County",
+    "title": "County council",
+    "source": "https://www.saltlakecounty.gov/council/",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Jiro Johnson",
+      "District 2": "Carlos A. Moreno",
+      "District 3": "Aimee Winder Newton",
+      "District 4": "Ross Romero",
+      "District 5": "Sheldon Stewart",
+      "District 6": "Dea Theodore",
+      "At-large A": "Laurie Stringham",
+      "At-large B": "Suzanne Harrison",
+      "At-large C": "Natalie Pinkney"
+    }
+  }
+]

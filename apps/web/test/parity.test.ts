@@ -46,6 +46,8 @@ beforeAll(async () => {
     'payments.list': [{}, { source: 'HI', month: '2026-11', q: 'ActBlue' }],
     'committees.list': [{ q: 'C00000059' }, { sort: 'independent', offset: 25 }],
     'directory.list': [
+      { state: 'NV', place: 'Clark County' },
+      { state: 'CO', place: 'Denver' },
       { state: 'WA', kind: 'Candidate', offset: 25 },
       { level: 'County', q: 'King' },
     ],

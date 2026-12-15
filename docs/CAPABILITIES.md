@@ -26,7 +26,7 @@ The [federal committee browser](COMMITTEES.md) uses `committees.list@1` via `GET
 
 The [state and local directory](DIRECTORY.md) is a separate dated publication.
 `directory.list@1` is a public read at `GET /api/v1/directory.list` and MCP
-`directory_list`. The same records and filters power `/directory`.
+`directory_list`. The same records and filters power `/directory`. Use `place` for an exact jurisdiction and `q` for a broad keyword search. The `filingPortals` list links to external state publishers separately from imported records.
 
 | Name@version | Class | Human control | Agent invocation |
 |---|---|---|---|

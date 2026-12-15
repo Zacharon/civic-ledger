@@ -2,6 +2,9 @@ import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { defineCapability } from '../capability';
 import edition from './directory-data.json';
+import portals from './finance-portals.json';
+import schools from './local-schools.json';
+import west from './local-west.json';
 
 const kind = z.enum(['Officeholder', 'Candidate', 'Committee']);
 const level = z.enum(['State', 'County', 'City', 'City and county', 'School board', 'Other']);
@@ -247,6 +250,24 @@ function load() {
       });
     }
   }
+  for (const group of [...west, ...schools]) {
+    const { state, place, source, retrieved, title } = group;
+    for (const [seat, name] of Object.entries(group.members)) {
+      rows.push(
+        record.parse({
+          id: `${state}-${place}-${seat}`,
+          state,
+          place,
+          level: group.level,
+          name,
+          kind: 'Officeholder',
+          source,
+          retrieved,
+          office: `${title} · ${seat}`,
+        }),
+      );
+    }
+  }
   rows.sort((a, b) => a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id));
   return rows.map((row) => ({
     row,
@@ -274,6 +295,16 @@ function sourceUrl(row: z.infer<typeof record>) {
   return `https://github.com/openstates/people/blob/${edition.revision}/data/${row.source}`;
 }
 
+const portalSchema = z.array(
+  z.object({
+    state: z.string(),
+    publisher: z.string(),
+    url: z.url({ protocol: /^https$/ }),
+    checked: z.string(),
+    evidence: z.enum(['landing page', 'search index', 'application shell']),
+  }),
+);
+const publishers = portalSchema.parse(portals);
 export const directoryList = defineCapability({
   name: 'directory.list',
   version: 1,
@@ -283,6 +314,7 @@ export const directoryList = defineCapability({
     'Search the dated state and local roster and Washington campaign filings. Amounts are USD strings or unavailable. A filing does not establish election or active status.',
   input: z.strictObject({
     q: z.string().max(100).optional(),
+    place: z.string().trim().min(1).max(150).optional(),
     kind: kind.optional(),
     level: level.optional(),
     state: z
@@ -295,6 +327,7 @@ export const directoryList = defineCapability({
     offset: z.number().int().min(0).max(100000).default(0),
   }),
   output: z.object({
+    filingPortals: portalSchema,
     retrieved: z.string(),
     total: z.number(),
     states: z.array(z.string()),
@@ -310,6 +343,7 @@ export const directoryList = defineCapability({
       .split(/\s+/);
     const matches = rows.filter(
       ({ row, search }) =>
+        (!input.place || normalize(row.place) === normalize(input.place)) &&
         (!input.district || row.office.endsWith(` · District ${input.district}`)) &&
         (!input.kind || row.kind === input.kind) &&
         (!input.state || row.state === input.state) &&
@@ -324,6 +358,7 @@ export const directoryList = defineCapability({
     if (sort) matches.sort((a, b) => Number(b.row[sort]) - Number(a.row[sort]));
     const end = input.offset + 25;
     return {
+      filingPortals: demo ? [] : publishers.filter((p) => !input.state || input.state === p.state),
       retrieved: edition.retrieved,
       total: matches.length,
       states: [...new Set(rows.map((r) => r.row.state))].sort(),
