@@ -82,7 +82,9 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 - The restore preflight connection (the check that the target is empty) now has a 60 s
   statement timeout, a 30 s lock timeout and a 90 s client-side cap, so a hung target fails
-  the restore instead of stalling it (readiness VC-011).
+  the restore instead of stalling it (readiness VC-011). The server limits are set on the
+  session after connecting and the cap is passed with each query, so parameters in the target
+  URL cannot lift them, and closing the connection is bounded at 10 s.
 - Compare keeps its members while you browse: Explore and profiles carry the chosen members
   in the URL (`compare=`), a banner on Explore names them, and a profile offers "Add to
   comparison (n of 4)" or "Back to comparison" instead of always starting a new one. Before,

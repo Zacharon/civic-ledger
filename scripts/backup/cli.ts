@@ -150,6 +150,68 @@ export function restorePreflightClientConfig(connectionString: string): pg.Clien
   };
 }
 
+const PREFLIGHT_QUERY_TIMEOUT_MS = 90_000;
+
+const RESTORE_TARGET_OBJECTS_SQL = `select count(*) as count from (
+  select n.nspname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  union all select n.nspname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  union all select n.nspname from pg_type t join pg_namespace n on n.oid=t.typnamespace
+  union all select nspname from pg_namespace where nspname <> 'public'
+) objects where nspname not in ('pg_catalog','information_schema')
+  and nspname not like 'pg_toast%' and nspname not like 'pg_temp%'`;
+
+/** The parts of a pg client the restore preflight uses; tests pass a fake. */
+export type PreflightClient = {
+  connect(): Promise<unknown>;
+  query<R extends pg.QueryResultRow>(config: {
+    text: string;
+    query_timeout: number;
+  }): Promise<{ rows: R[] }>;
+  end(): Promise<unknown>;
+  readonly connection: { readonly stream: { destroy(): void } };
+};
+
+/**
+ * Connects to the restore target and reports whether it holds no objects. pg lets a
+ * connection string's own parameters override the client config, so the server limits are
+ * also set on the session after connecting and the client-side cap is passed with each query;
+ * nothing in the target URL can lift them. Closing is bounded too: if the server never
+ * acknowledges the goodbye, the socket is destroyed after `endTimeoutMs`; a failed connect
+ * destroys it at once. `set_config` is schema-qualified so the target cannot shadow it.
+ */
+export async function restoreTargetIsEmpty(
+  client: PreflightClient,
+  endTimeoutMs = 10_000,
+): Promise<boolean> {
+  try {
+    await client.connect();
+  } catch (error) {
+    // pg rejects a refused startup without closing the socket, which can keep the CLI alive.
+    client.connection.stream.destroy();
+    throw error;
+  }
+  try {
+    await client.query({
+      text: "select pg_catalog.set_config('statement_timeout', '60000', false), pg_catalog.set_config('lock_timeout', '30000', false)",
+      query_timeout: PREFLIGHT_QUERY_TIMEOUT_MS,
+    });
+    const { rows } = await client.query<{ count: string }>({
+      text: RESTORE_TARGET_OBJECTS_SQL,
+      query_timeout: PREFLIGHT_QUERY_TIMEOUT_MS,
+    });
+    return rows[0]?.count === '0';
+  } finally {
+    let timer: NodeJS.Timeout | undefined;
+    const ended = await Promise.race([
+      client.end().then(() => true),
+      new Promise<false>((resolve) => {
+        timer = setTimeout(() => resolve(false), endTimeoutMs);
+      }),
+    ]).finally(() => clearTimeout(timer));
+    if (!ended) client.connection.stream.destroy();
+  }
+}
+
 export async function restoreBackup(options: {
   targetUrl: string;
   expectedDatabase: string;
@@ -209,22 +271,8 @@ export async function restoreBackup(options: {
     )
       throw new Error('pg_restore major version must match backup server');
     const client = new pg.Client(restorePreflightClientConfig(options.targetUrl));
-    await client.connect();
-    try {
-      const { rows } = await client.query<{ count: string }>(
-        `select count(*) as count from (
-          select n.nspname from pg_class c join pg_namespace n on n.oid=c.relnamespace
-          union all select n.nspname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-          union all select n.nspname from pg_type t join pg_namespace n on n.oid=t.typnamespace
-          union all select nspname from pg_namespace where nspname <> 'public'
-        ) objects where nspname not in ('pg_catalog','information_schema')
-          and nspname not like 'pg_toast%' and nspname not like 'pg_temp%'`,
-      );
-      if (rows[0]?.count !== '0')
-        throw new Error('restore target contains objects; refusing to overwrite existing state');
-    } finally {
-      await client.end();
-    }
+    if (!(await restoreTargetIsEmpty(client)))
+      throw new Error('restore target contains objects; refusing to overwrite existing state');
     // No --clean, DROP or pre-migration; pg_dump contains the complete original schema.
     await runTool(
       restoreBin,
