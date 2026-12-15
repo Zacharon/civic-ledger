@@ -50,7 +50,9 @@ describe('web database configuration at startup', () => {
  * The public demo and snapshot builds (scripts/site/bundle.ts) read only their bundled archive,
  * loaded into memory, and only one of their own kind.
  */
-describe('bundled-data build database', () => {
+// Building and loading a real PGlite archive takes over 30 s on a slower machine while the
+// rest of the suite runs in parallel, so these tests get more room than the default.
+describe('bundled-data build database', { timeout: 120_000 }, () => {
   const made: string[] = [];
   afterEach(() => {
     for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
