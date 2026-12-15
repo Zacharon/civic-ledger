@@ -13,8 +13,10 @@ import {
 } from '../../../scripts/backup/archive';
 import {
   executeRetention,
+  type PreflightClient,
   restoreBackup,
   restorePreflightClientConfig,
+  restoreTargetIsEmpty,
   retentionPlan,
 } from '../../../scripts/backup/cli';
 import { archiveRaw, restoreRaw, verifyRawManifest } from '../../../scripts/backup/raw';
@@ -286,5 +288,50 @@ describe('restore preflight connection', () => {
     expect(config.statement_timeout).toBe(60_000);
     expect(config.lock_timeout).toBe(30_000);
     expect(config.query_timeout).toBe(90_000);
+  });
+
+  function fakePreflightClient(count: string, end: () => Promise<unknown> = async () => {}) {
+    const queries: { text: string; query_timeout: number }[] = [];
+    const client = {
+      destroyed: false,
+      connect: async () => undefined,
+      query: async <R>(config: { text: string; query_timeout: number }) => {
+        queries.push(config);
+        return { rows: [{ count }] as R[] };
+      },
+      end,
+      connection: { stream: { destroy: () => (client.destroyed = true) } },
+    };
+    return { client, queries };
+  }
+
+  it('sets the server limits on the session and caps every query, whatever the URL says', async () => {
+    const { client, queries } = fakePreflightClient('0');
+    expect(await restoreTargetIsEmpty(client as unknown as PreflightClient)).toBe(true);
+    expect(queries[0]?.text).toContain(
+      "pg_catalog.set_config('statement_timeout', '60000', false)",
+    );
+    expect(queries[0]?.text).toContain("pg_catalog.set_config('lock_timeout', '30000', false)");
+    expect(queries.map((q) => q.query_timeout)).toEqual([90_000, 90_000]);
+    expect(queries[1]?.text).toContain('from pg_class');
+    expect(client.destroyed).toBe(false);
+    expect(
+      await restoreTargetIsEmpty(fakePreflightClient('3').client as unknown as PreflightClient),
+    ).toBe(false);
+  });
+
+  it('destroys the socket when the startup is refused', async () => {
+    const { client } = fakePreflightClient('0');
+    client.connect = async () => Promise.reject(new Error('FATAL: too many connections'));
+    await expect(restoreTargetIsEmpty(client as unknown as PreflightClient)).rejects.toThrow(
+      'too many connections',
+    );
+    expect(client.destroyed).toBe(true);
+  });
+
+  it('destroys the socket when the server never acknowledges the close', async () => {
+    const { client } = fakePreflightClient('0', () => new Promise(() => undefined));
+    expect(await restoreTargetIsEmpty(client as unknown as PreflightClient, 20)).toBe(true);
+    expect(client.destroyed).toBe(true);
   });
 });
