@@ -86,8 +86,26 @@ export function expectCellsMatch(found: Cell[], rows: Row[]) {
 }
 
 export async function expectComparison(page: Page, slugs: string[], comparison: Comparison) {
-  const found = await cells(page, 'td[data-slug][data-column]');
-  expect(new Set(found.map((c) => c.owner))).toEqual(new Set(slugs));
+  expect(comparison.people.map((person) => person.slug)).toEqual(slugs);
+  const table = page.getByRole('region', { name: 'Comparison table' });
+  await expect(table.locator('thead th > a:first-child')).toHaveText(
+    comparison.people.map((person) => person.fullName),
+  );
+  const rows = await table.locator('tbody tr:has(> td)').evaluateAll((trs) =>
+    trs.map((tr) =>
+      Array.from(tr.querySelectorAll(':scope > td'), (td) => ({
+        slug: td.getAttribute('data-slug'),
+        column: td.getAttribute('data-column'),
+      })),
+    ),
+  );
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) {
+    const column = row[0]?.column;
+    expect(column).toBeTruthy();
+    expect(row, `member order for ${column}`).toEqual(slugs.map((slug) => ({ slug, column })));
+  }
+  const found = await cells(page, 'tbody td[data-slug][data-column]');
   expectCellsMatch(found, comparison.people);
   const pairs = await page
     .locator('li[data-pair]')

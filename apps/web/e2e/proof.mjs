@@ -1,10 +1,10 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { assertSameInputs, hash, proofInputs } from './support/proof-inputs.mjs';
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -16,16 +16,13 @@ if (positionals.length !== 1 || positionals[0] !== 'compare') {
 }
 const web = resolve(import.meta.dirname, '..');
 const repo = resolve(web, '../..');
-const root = resolve(values.out ?? join(web, 'test-results', 'proof'));
+const root = resolve(values.out ?? join(web, 'proof-results'));
 mkdirSync(root, { recursive: true });
 const output = mkdtempSync(join(root, 'compare-'));
 console.log('Review evidence:', output);
-const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
-const hash = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const report = {
-  revision: git('rev-parse', 'HEAD'),
-  dirty: !!git('status', '--porcelain'),
   started: new Date().toISOString(),
+  ...proofInputs(repo),
   node: process.version,
   negative: !!values.negative,
   seed: 'packages/db/src/seed',
@@ -103,6 +100,8 @@ try {
     throw new Error('Missing trace or screenshot');
   if (report.build !== readFileSync(join(web, '.next/BUILD_ID'), 'utf8').trim())
     throw new Error('Build changed during proof');
+  report.finishedInputs = proofInputs(repo);
+  assertSameInputs(report, report.finishedInputs);
   report.verdict = 'PASS';
 } catch (error) {
   report.failure = error.message;

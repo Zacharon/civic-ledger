@@ -110,8 +110,10 @@ The [Compare browser tests](apps/web/e2e/compare-browse.spec.ts) follow the tabl
 the Compare page, then open four fictional members at 320 and 390 pixels. They remove
 Blair, reload and check the remaining members and desktop values against
 `people.compare`. Each run writes `proof.json`, screenshots, measurements and
-Playwright traces under `apps/web/test-results/proof/compare-*`. Use
-`--out <directory>` to keep runs outside the test runner's output. Add `--negative`
+Playwright traces under `apps/web/proof-results/compare-*`, outside Playwright's
+temporary output. Use `--out <directory>` to choose another location. A passing
+receipt requires the same Git revision and tracked file contents at the start
+and end of the run. Add `--negative`
 to reproduce the former 4px Remove link overhang on the 320px page. This run must
 exit nonzero at “Remove targets fit their columns”.
 

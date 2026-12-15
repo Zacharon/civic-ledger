@@ -178,10 +178,6 @@ for (const width of [320, 390]) {
     });
     expect(api.status()).toBe(200);
     const payload: Comparison = await api.json();
-    expect(payload.people.map((person) => person.slug)).toEqual(three);
-    await expect(table.locator('thead th > a:first-child')).toHaveText(
-      payload.people.map((person) => person.fullName),
-    );
     const parity = await expectComparison(page, three, payload);
     if (proof) {
       await page.screenshot({ path: info.outputPath('desktop.png'), fullPage: true });
