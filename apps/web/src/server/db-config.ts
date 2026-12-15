@@ -1,83 +1,87 @@
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { type DbConfig, dbConfigFromEnv, defaultPgliteDir } from '@civic-ledger/core';
-import { DEMO_BUILD } from '../lib/demo';
+import { BUNDLED_DATA, type BundledData } from '../lib/demo';
 
 type Env = Readonly<Record<string, string | undefined>>;
 
 declare global {
-  // The demo build's writable copy of its bundled database, made once per server process.
-  var __civicLedgerDemoDir: string | undefined;
+  // A bundled-data build's archive path, checked against its manifest once per process.
+  var __civicLedgerBundleArchive: string | undefined;
 }
 
-interface DemoManifest {
-  version: 1;
-  dirs: string[];
-  files: [path: string, size: number][];
+/** Archive and manifest names inside apps/web, written by scripts/site/bundle.ts. */
+export const BUNDLE_ARCHIVE = 'bundle-db.tar.gz';
+export const BUNDLE_MANIFEST = 'bundle-db.json';
+
+interface BundleManifest {
+  version: 3;
+  /** What the archive holds; must match the build's compiled-in flag. */
+  data: BundledData;
+  archive: string;
+  bytes: number;
+  sha256: string;
 }
 
 /**
- * Where the bundled demo database sits. `next start` runs from apps/web; a Vercel function runs
+ * Where the bundled database sits. `next start` runs from apps/web; a Vercel function runs
  * from the deployment root with the traced files under their repository paths (apps/web/...).
  */
-export function demoBundleRoot(cwd = process.cwd()): string {
+export function bundleRoot(cwd = process.cwd()): string {
   const candidates = [cwd, join(/* turbopackIgnore: true */ cwd, 'apps', 'web')];
   return (
-    candidates.find((dir) =>
-      existsSync(join(/* turbopackIgnore: true */ dir, 'demo-db.manifest.json')),
-    ) ?? cwd
+    candidates.find((dir) => existsSync(join(/* turbopackIgnore: true */ dir, BUNDLE_MANIFEST))) ??
+    cwd
   );
 }
 
 /**
- * The public demo build ships the fictional seed as a PGlite directory (`apps/web/demo-db`)
- * plus a manifest of its directories and files (`demo-db.manifest.json`), both written by
- * `scripts/demo/build.ts`. Hosts such as Vercel mount the bundle read-only and their file
- * tracing keeps files, not directories, so each process rebuilds its own copy under the OS
- * temp directory from the manifest: every directory (Postgres needs the empty ones), every
- * file checked against its recorded size, empty files recreated. The copy is staged and
- * renamed, so a half-written directory is never opened; anything missing fails clearly.
+ * The public demo and snapshot builds ship their database as one gzipped PGlite data-directory
+ * archive (`apps/web/bundle-db.tar.gz`) plus a manifest (`bundle-db.json`) with what it holds,
+ * its size and sha256, both written by the build script. The server checks the archive against
+ * the manifest once per process and then loads it into memory (`createDb`), so nothing is
+ * written to the host's read-only or size-limited disk. A build reads only an archive of its
+ * own kind: a demo build never serves real records, and a snapshot build never serves the
+ * fictional seed. A missing, altered or wrong-kind archive fails the first read clearly.
  */
-export function demoDataDir(
-  source = join(/* turbopackIgnore: true */ demoBundleRoot(), 'demo-db'),
-  manifestPath = join(/* turbopackIgnore: true */ demoBundleRoot(), 'demo-db.manifest.json'),
+export function bundleArchive(
+  expected: BundledData,
+  manifestPath = join(/* turbopackIgnore: true */ bundleRoot(), BUNDLE_MANIFEST),
 ): string {
-  if (globalThis.__civicLedgerDemoDir) return globalThis.__civicLedgerDemoDir;
+  if (globalThis.__civicLedgerBundleArchive) return globalThis.__civicLedgerBundleArchive;
   if (!existsSync(manifestPath)) {
     throw new Error(
-      'This is a demo build but its database manifest is missing. Build it with scripts/demo/build.ts.',
+      `This is a ${expected} build but its database manifest is missing. Build it with scripts/${expected}/build.ts.`,
     );
   }
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as DemoManifest;
-  if (manifest.version !== 1) {
-    throw new Error(`Unknown demo database manifest version: ${String(manifest.version)}.`);
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as BundleManifest;
+  if (manifest.version !== 3) {
+    throw new Error(`Unknown bundled database manifest version: ${String(manifest.version)}.`);
   }
-  const target = join(tmpdir(), `civic-ledger-demo-db-${process.pid}`);
-  const staging = `${target}.staging`;
-  rmSync(staging, { recursive: true, force: true });
-  rmSync(target, { recursive: true, force: true });
-  mkdirSync(staging, { recursive: true });
-  for (const dir of manifest.dirs) mkdirSync(join(staging, dir), { recursive: true });
-  for (const [file, size] of manifest.files) {
-    const from = join(source, file);
-    if (existsSync(from) && statSync(from).size === size) copyFileSync(from, join(staging, file));
-    else if (size === 0) writeFileSync(join(staging, file), '');
-    else
-      throw new Error(`This demo build's database is incomplete: ${file} is missing or truncated.`);
+  if (manifest.data !== expected) {
+    throw new Error(
+      `This is a ${expected} build but its bundled database holds ${JSON.stringify(manifest.data)} data.`,
+    );
   }
-  renameSync(staging, target);
-  globalThis.__civicLedgerDemoDir = target;
-  return target;
+  if (manifest.archive !== BUNDLE_ARCHIVE) {
+    throw new Error(
+      `Unexpected bundled database archive name: ${JSON.stringify(manifest.archive)}.`,
+    );
+  }
+  const archive = join(/* turbopackIgnore: true */ manifestPath, '..', BUNDLE_ARCHIVE);
+  const bytes = existsSync(archive) ? readFileSync(archive) : null;
+  if (
+    bytes === null ||
+    bytes.length !== manifest.bytes ||
+    createHash('sha256').update(bytes).digest('hex') !== manifest.sha256
+  ) {
+    throw new Error(
+      `This ${expected} build's database archive is missing or does not match its manifest.`,
+    );
+  }
+  globalThis.__civicLedgerBundleArchive = archive;
+  return archive;
 }
 
 /**
@@ -87,14 +91,17 @@ export function demoDataDir(
  * Throws on a production configuration without a read-only role, unless acknowledged
  * (see packages/db client).
  *
- * The demo build reads only its bundled fictional database and refuses any database URL, so
+ * A demo or snapshot build reads only its bundled database and refuses any database URL, so
  * a demo-bannered site can never be pointed at real data, or real data at fictional people.
  */
-export function webDbConfig(env: Env = process.env, demo: boolean = DEMO_BUILD): DbConfig {
-  if (demo) {
-    const problem = demoUrlProblem(env);
+export function webDbConfig(
+  env: Env = process.env,
+  bundle: BundledData | null = BUNDLED_DATA,
+): DbConfig {
+  if (bundle !== null) {
+    const problem = bundleUrlProblem(env, bundle);
     if (problem !== null) throw new Error(problem);
-    return { kind: 'pglite', dataDir: demoDataDir() };
+    return { kind: 'pglite', archive: bundleArchive(bundle) };
   }
   const fromEnv = dbConfigFromEnv(env, { readOnly: true });
   if (fromEnv.kind === 'pg') return fromEnv;
@@ -102,25 +109,31 @@ export function webDbConfig(env: Env = process.env, demo: boolean = DEMO_BUILD):
   return { kind: 'pglite', dataDir: dataDir ? resolve(dataDir) : defaultPgliteDir() };
 }
 
-/** A demo build reads only its bundled fictional data: any database URL is refused. */
-function demoUrlProblem(env: Env): string | null {
+/** A bundled-data build reads only its own bundle: any database URL is refused. */
+function bundleUrlProblem(env: Env, bundle: BundledData): string | null {
   for (const name of ['DATABASE_URL', 'DATABASE_URL_READONLY']) {
     if (env[name]?.trim())
-      return `${name} is set on a demo build. The demo reads only its fictional data.`;
+      return bundle === 'demo'
+        ? `${name} is set on a demo build. The demo reads only its fictional data.`
+        : `${name} is set on a snapshot build. The snapshot reads only its bundled public records.`;
   }
   return null;
 }
 
 /**
- * The startup check: null when the server may start, else the reason it must not. On a demo
- * build it checks only the database URLs: the startup check also runs in functions that read
- * no data (the Vercel proxy function has no copy of the bundle), so a missing or truncated
- * bundle is reported by the first read instead (`demoDataDir`).
+ * The startup check: null when the server may start, else the reason it must not. On a
+ * bundled-data build it checks only the database URLs: the startup check also runs in
+ * functions that read no data (the Vercel proxy function has no copy of the bundle), so a
+ * missing, altered or wrong-kind bundle is reported by the first read instead
+ * (`bundleArchive`).
  */
-export function checkWebDbConfig(env: Env, demo: boolean = DEMO_BUILD): string | null {
-  if (demo) return demoUrlProblem(env);
+export function checkWebDbConfig(
+  env: Env,
+  bundle: BundledData | null = BUNDLED_DATA,
+): string | null {
+  if (bundle !== null) return bundleUrlProblem(env, bundle);
   try {
-    webDbConfig(env, demo);
+    webDbConfig(env, bundle);
     return null;
   } catch (error) {
     return error instanceof Error ? error.message : String(error);

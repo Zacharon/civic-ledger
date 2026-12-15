@@ -1,0 +1,27 @@
+name: Refresh the public snapshot
+# The public site (docs/DEPLOY_VERCEL.md) loads its records when it is built. This asks Vercel
+# for a fresh production build once a day; a build whose ingest fails or falls under the
+# snapshot floors fails, and Vercel keeps serving the previous deployment.
+# Owner setup: create a Deploy Hook for `main` in the Vercel project, store its URL as the
+# repository secret VERCEL_DEPLOY_HOOK_URL, and set the variable CIVIC_SNAPSHOT_REFRESH=true.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 10 * * *'
+permissions: {}
+concurrency:
+  group: civic-ledger-snapshot-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: vars.CIVIC_SNAPSHOT_REFRESH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger a production build
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "VERCEL_DEPLOY_HOOK_URL is not set." >&2; exit 1; fi
+          curl --fail --silent --show-error --max-time 30 --request POST "$HOOK" > /dev/null
+          echo "Production build requested."

@@ -9,6 +9,13 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 ### Added
 
+- Public snapshot build (D6, A101): `pnpm snapshot:build` loads every source with
+  `pnpm ingest all` at build time, refuses to publish a failed or implausibly small load, packs
+  the database as one 75.6 MiB archive (`apps/web/bundle-db.tar.gz` plus a checksummed
+  manifest) and builds the web app with a "Public beta." banner and the load date. The server
+  loads the archive into memory and reads only an archive of its build's kind. Vercel now builds
+  the snapshot (`apps/web/vercel.json`); `refresh-site.yml` rebuilds it daily once the owner adds
+  a Deploy Hook. `pnpm snapshot:build --from-db <dir>` packs an already loaded database.
 - Public demo build (A100): `pnpm demo:build` loads the fictional dev seed and builds the web
   app with a compiled-in demo flag; every page shows a "Demo data, not real officeholders"
   banner, pages no longer link invented identifiers to real record pages, member images are
@@ -53,6 +60,9 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 ### Changed
 
+- The demo build ships the same archive format (`bundle-db.tar.gz`, manifest version 3) in place
+  of the `demo-db` directory copied to the temp directory at startup. `createDb` takes
+  `{ kind: 'pglite', archive }` to load a gzipped data-directory dump into memory.
 - The dev-tree audit exception for picomatch (GHSA-fc5q-39xc-vjpf, A97) is removed: GitHub
   withdrew the advisory on 2026-11-18, and the exception's 2026-12-17 expiry would have failed CI.
 - Product name is now Tabulist (D4). Page titles, header and footer wordmark, error page,

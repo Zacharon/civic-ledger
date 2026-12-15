@@ -40,8 +40,8 @@ const config: NextConfig = {
   transpilePackages: ['@civic-ledger/core', '@civic-ledger/db'],
   // Native/WASM database drivers stay as runtime requires on the server.
   serverExternalPackages: ['@electric-sql/pglite', 'pg'],
-  // The public demo build's fictional database (scripts/demo/build.ts); absent in normal builds.
-  outputFileTracingIncludes: { '/**': ['./demo-db/**/*', './demo-db.manifest.json'] },
+  // The demo or snapshot build's bundled database (scripts/site/bundle.ts); absent in normal builds.
+  outputFileTracingIncludes: { '/**': ['./bundle-db.tar.gz', './bundle-db.json'] },
   poweredByHeader: false,
   // The repo's AGENTS.md / CLAUDE.md are the agent instructions; don't generate another.
   agentRules: false,

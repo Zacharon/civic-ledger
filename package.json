@@ -23,7 +23,8 @@
     "ingest:report": "tsx packages/ingest/src/report-cli.ts",
     "smoke:real": "tsx packages/ingest/src/smoke/cli.ts",
     "curate:validate": "tsx packages/core/src/cli/curate-validate.ts",
-    "demo:build": "tsx scripts/demo/build.ts"
+    "demo:build": "tsx scripts/demo/build.ts",
+    "snapshot:build": "tsx scripts/snapshot/build.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
