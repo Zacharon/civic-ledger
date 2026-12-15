@@ -28,7 +28,10 @@ afterEach(async () => {
 });
 
 describe('raw archive and restore keep evidence access (R7)', () => {
-  it('every retained run locator is readable after a restore and rehashes to its checksum', async () => {
+  // The full filesystem round trip took 53 seconds in isolation on Windows.
+  it('every retained run locator is readable after a restore and rehashes to its checksum', {
+    timeout: 120_000,
+  }, async () => {
     const id = 'congress-legislators';
     const server = await evidenceServer(id);
     const rt = await testRuntime(handle, { http: server.deps });
