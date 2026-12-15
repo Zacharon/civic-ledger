@@ -1,6 +1,8 @@
+import { writeFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
+import { type Comparison, expectComparison } from './support/metric-values';
 
-// Build a comparison by browsing only: table → profile → compare → table → profile → add,
+// Build a comparison by browsing only: table â†’ profile â†’ compare â†’ table â†’ profile â†’ add,
 // repeated, with no typing. The chosen members travel in the URL.
 
 const members = (page: Page) => page.locator('thead th[scope="col"]');
@@ -72,48 +74,123 @@ test('add members to a comparison by browsing the table, without typing', async 
   await expect(page.getByRole('link', { name: 'Compare with others' })).toBeVisible();
 });
 
-test('four members fit on a 320 px screen with separate Remove targets and readable meters', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 780 });
-  await page.goto('/compare?ids=avery-ashvale,blair-brindlemoor,cameron-corrowind,dana-dunmere');
-  await page.evaluate(() => document.fonts.ready);
+const four = ['avery-ashvale', 'blair-brindlemoor', 'cameron-corrowind', 'dana-dunmere'];
+const three = ['avery-ashvale', 'cameron-corrowind', 'dana-dunmere'];
 
-  const comparison = page.getByRole('region', { name: 'Comparison', exact: true });
-  const removeLinks = comparison.getByRole('link', { name: /^Remove / });
-  await expect(removeLinks).toHaveCount(4);
-  const targetOverflow = await removeLinks.evaluateAll((links) =>
-    links.map((link) => {
-      const area = link.getBoundingClientRect();
-      const column = link.parentElement?.getBoundingClientRect();
-      if (!column) return Number.POSITIVE_INFINITY;
-      return Math.max(column.left - area.left, area.right - column.right, 44 - area.height);
-    }),
-  );
-  const worstTargetOverflow = Math.max(...targetOverflow);
-  expect.soft(worstTargetOverflow, 'Remove targets fit their columns').toBeLessThanOrEqual(0);
+for (const width of [320, 390]) {
+  test(`four members fit on a ${width} px screen with separate Remove targets and readable meters`, async ({
+    page,
+  }, info) => {
+    const proof = info.project.name === 'compare-proof';
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto(`/compare?ids=${four.join(',')}`);
+    await page.evaluate(() => document.fonts.ready);
 
-  const meter = comparison.locator('.cmp-value .share').first();
-  await expect(meter).toBeVisible();
-  const meterOverflow = await meter.evaluate((element) => {
-    // Exercise the widest percentage label with the route's actual meter styles.
-    const value = element.textContent;
-    element.textContent = '100%';
-    const bounds = element.getBoundingClientRect();
-    const column = element.parentElement?.getBoundingClientRect();
-    const overflow = Math.max(
-      column ? bounds.right - column.right : Number.POSITIVE_INFINITY,
-      element.scrollWidth - element.clientWidth,
+    const comparison = page.getByRole('region', { name: 'Comparison', exact: true });
+    const removeLinks = comparison.getByRole('link', { name: /^Remove / });
+    await expect(removeLinks).toHaveCount(4);
+    // Reproduce the old negative margin without changing the application or its data.
+    if (proof && width === 320 && process.env.COMPARE_NEGATIVE === '1') {
+      await removeLinks.evaluateAll((links) => {
+        for (const link of links) link.style.marginLeft = '-4px';
+      });
+    }
+    const targets = await removeLinks.evaluateAll((links) =>
+      links.map((link) => {
+        const area = link.getBoundingClientRect();
+        const column = link.parentElement?.getBoundingClientRect();
+        if (!column) throw new Error('missing comparison column');
+        return {
+          left: area.left,
+          right: area.right,
+          height: area.height,
+          overflow: Math.max(column.left - area.left, area.right - column.right, 44 - area.height),
+        };
+      }),
     );
-    element.textContent = value;
-    return overflow;
-  });
-  expect.soft(meterOverflow, '100% meter').toBeLessThanOrEqual(0);
-  const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-  expect.soft(pageWidth).toBeLessThanOrEqual(320);
+    expect
+      .soft(Math.max(...targets.map((t) => t.overflow)), 'Remove targets fit their columns')
+      .toBeLessThanOrEqual(0);
+    for (const [i, target] of targets.entries()) {
+      expect.soft(target.right).toBeLessThanOrEqual(targets[i + 1]?.left ?? width);
+    }
+    const groupInsets = await comparison.evaluate((region) => {
+      const left = region.getBoundingClientRect().left;
+      return Array.from(region.querySelectorAll(':scope > div > p'), (p) => {
+        const range = document.createRange();
+        range.selectNodeContents(p);
+        return range.getBoundingClientRect().left - left;
+      });
+    });
+    expect(groupInsets.length).toBeGreaterThan(0);
+    expect
+      .soft(Math.max(...groupInsets.map(Math.abs)), 'group headings align to the gutter')
+      .toBeLessThanOrEqual(1);
 
-  await comparison.getByRole('link', { name: 'Remove Blair Brindlemoor' }).click();
-  await expect(removeLinks).toHaveCount(3);
-  const ids = new URL(page.url()).searchParams.get('ids');
-  expect(ids).toBe('avery-ashvale,cameron-corrowind,dana-dunmere');
-});
+    const meter = comparison.locator('.cmp-value .share').first();
+    await expect(meter).toBeVisible();
+    const meterOverflow = await meter.evaluate((element) => {
+      // Exercise the widest percentage label with the route's actual meter styles.
+      const value = element.textContent;
+      element.textContent = '100%';
+      const bounds = element.getBoundingClientRect();
+      const column = element.parentElement?.getBoundingClientRect();
+      const overflow = Math.max(
+        column ? bounds.right - column.right : Number.POSITIVE_INFINITY,
+        element.scrollWidth - element.clientWidth,
+      );
+      element.textContent = value;
+      return overflow;
+    });
+    expect.soft(meterOverflow, '100% meter').toBeLessThanOrEqual(0);
+    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect.soft(pageWidth).toBeLessThanOrEqual(width);
+    if (proof) await page.screenshot({ path: info.outputPath('before.png'), fullPage: true });
+
+    await comparison.getByRole('link', { name: 'Remove Blair Brindlemoor' }).click();
+    await expect(removeLinks).toHaveCount(3);
+    const ids = () => new URL(page.url()).searchParams.get('ids');
+    expect(ids()).toBe(three.join(','));
+    await page.reload();
+    await expect(removeLinks).toHaveCount(3);
+    expect(ids()).toBe(three.join(','));
+    const names = comparison.locator('ul li a');
+    await expect(names).toHaveText(['Avery Ashvale', 'Cameron Corrowind', 'Dana Dunmere']);
+    if (proof) await page.screenshot({ path: info.outputPath('after.png'), fullPage: true });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const table = page.getByRole('region', { name: 'Comparison table' });
+    await expect(table).toBeVisible();
+    const api = await page.request.get('/api/v1/people.compare', {
+      params: { input: JSON.stringify({ slugs: three }) },
+    });
+    expect(api.status()).toBe(200);
+    const payload: Comparison = await api.json();
+    expect(payload.people.map((person) => person.slug)).toEqual(three);
+    await expect(table.locator('thead th > a:first-child')).toHaveText(
+      payload.people.map((person) => person.fullName),
+    );
+    const parity = await expectComparison(page, three, payload);
+    if (proof) {
+      await page.screenshot({ path: info.outputPath('desktop.png'), fullPage: true });
+      await writeFile(
+        info.outputPath('metrics.json'),
+        JSON.stringify(
+          {
+            width,
+            before: four,
+            afterReload: ids()?.split(','),
+            pageWidth,
+            targets,
+            meterOverflow,
+            groupInsets,
+            desktopWidth: 1440,
+            parity,
+          },
+          null,
+          2,
+        ),
+      );
+    }
+  });
+}
