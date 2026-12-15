@@ -1,0 +1,230 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { DEMO_BUILD } from '@/lib/demo';
+import { readOrInvalid } from '@/server/capabilities';
+
+export const metadata = { title: 'State and local records' };
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+function money(value?: string | null) {
+  return value == null ? 'Unavailable' : usd.format(Number(value));
+}
+const fields = ['q', 'state', 'kind', 'level', 'year', 'sort'] as const;
+export default async function Directory({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  if (DEMO_BUILD) notFound();
+  const params = await searchParams;
+  const query = new URLSearchParams();
+  for (const key of fields) {
+    const v = params[key];
+    if (typeof v === 'string' && v.trim()) query.set(key, v.trim());
+  }
+  const offset = Number(params.offset ?? 0);
+  const result = await readOrInvalid('directory.list', { ...Object.fromEntries(query), offset });
+  if (!result.ok)
+    return (
+      <section className="page-frame py-10">
+        <h1 className="page-title">Invalid directory filters</h1>
+        <Link href="/directory" className="underline">
+          Clear filters
+        </Link>
+      </section>
+    );
+  const { items, total, next, retrieved, states } = result.data;
+  function page(n: number) {
+    const url = new URLSearchParams(query);
+    url.set('offset', String(n));
+    return `/directory?${url}`;
+  }
+  return (
+    <section className="page-frame py-4 sm:py-8">
+      <div className="grid gap-3 pb-4 sm:gap-5 sm:pb-7 lg:grid-cols-[3fr_2fr] lg:items-end">
+        <div>
+          <Link href="/" className="text-sm font-semibold text-accent underline">
+            All records
+          </Link>
+          <h1 className="page-title mt-4">State and local records</h1>
+          <p className="mt-3 hidden sm:block max-w-xl text-lg text-ink-2">
+            Look up an office, check who filed a campaign and see what it reported receiving and
+            spending.
+          </p>
+        </div>
+        <aside className="border-l-2 border-accent pl-5 text-sm leading-relaxed">
+          <strong>Coverage as of {retrieved}</strong>
+          <p>
+            State rosters in 50 states, selected mayors and the King County Council. Washington
+            campaign and committee filings cover 2025 and 2026.
+          </p>
+          <p className="mt-2">
+            <Link href="/explore" className="link-quiet underline">
+              Congress
+            </Link>{' '}
+            ·{' '}
+            <Link href="/races" className="link-quiet underline">
+              Federal races
+            </Link>
+          </p>
+        </aside>
+      </div>
+      <form
+        key={query.toString()}
+        action="/directory"
+        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-3 border-t-2 border-ink bg-accent-wash p-3 sm:p-4 lg:grid-cols-[2fr_1fr_1.25fr_1fr_1.5fr_auto] lg:items-end"
+      >
+        <label className="col-span-2 text-sm font-semibold lg:col-span-1">
+          Name, place or office
+          <input
+            type="search"
+            name="q"
+            maxLength={100}
+            defaultValue={query.get('q') ?? ''}
+            placeholder="Try King County"
+            className="field mt-1 block h-11 w-full bg-surface text-base font-normal"
+          />
+        </label>
+        {(
+          [
+            ['state', 'State', states],
+            ['kind', 'Record', ['Officeholder', 'Candidate', 'Committee']],
+            ['year', 'Filing year', ['2026', '2025']],
+            ['level', 'Government', ['State', 'County', 'City', 'City and county', 'Other']],
+          ] as const
+        ).map(([key, label, choices]) => (
+          <label key={key} className="min-w-0 text-sm font-semibold">
+            {label}
+            <select
+              name={key}
+              defaultValue={query.get(key) ?? ''}
+              className="field mt-1 block h-11 w-full bg-surface px-1 text-base font-normal"
+            >
+              <option value="">All</option>
+              {choices.map((v) => (
+                <option key={v} value={v}>
+                  {v === 'City and county' ? 'City-county' : v}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <button type="submit" className="btn btn-primary col-span-2 h-11 px-5 lg:col-span-1">
+          Search
+        </button>
+        <label className="col-span-full flex flex-wrap items-center gap-2 text-sm font-semibold">
+          Order by
+          <select
+            name="sort"
+            defaultValue={query.get('sort') ?? ''}
+            className="field max-w-full bg-surface text-base font-normal"
+          >
+            <option value="">Name</option>
+            <option value="received">Most contributions ($)</option>
+            <option value="spent">Most expenditures ($)</option>
+          </select>
+          <span className="font-normal text-ink-2">
+            Money sorts include only filings with a reported amount.
+          </span>
+        </label>
+      </form>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink py-4">
+        <strong className="num">
+          {items.length ? `${offset + 1}–${offset + items.length} of ` : ''}
+          {total.toLocaleString('en-US')} records
+        </strong>
+        <Link className="text-sm underline" href="/directory">
+          Clear filters
+        </Link>
+      </div>
+      <details className="border-b border-rule py-3 text-sm text-ink-2">
+        <summary className="cursor-pointer font-semibold">What counts as a record?</summary>
+        <p className="mt-2 max-w-3xl">
+          Each row is a roster entry or a filing for one year. Rosters may lag office changes. A
+          filing can include a withdrawn candidate and does not establish who won. Contributions and
+          expenditures are reported by campaigns or committees, not personal income. Unavailable
+          means a report or amount is missing.
+        </p>
+        <p className="mt-2 max-w-3xl">
+          A combined government appears once and matches both city and county filters where
+          identified. Other includes special districts and filings without a clear level. Filing
+          year excludes officeholders. Missing places have no confirmed coverage here.
+        </p>
+      </details>
+      {!items.length && (
+        <p className="py-10">
+          No records on this page. Try fewer filters or{' '}
+          <Link href="/directory" className="underline">
+            browse all records
+          </Link>
+          .
+        </p>
+      )}
+      <ul>
+        {items.map((r) => (
+          <li
+            key={r.id}
+            className="grid gap-3 border-b border-rule py-5 hover:bg-surface md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
+          >
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-accent">
+                {r.kind} {r.year} · {r.state}
+              </div>
+              <h2 className="mt-1 text-xl leading-tight font-semibold wrap-anywhere">{r.name}</h2>
+              <a
+                href={r.url}
+                className="mt-2 inline-block text-sm text-ink-2 underline underline-offset-4"
+              >
+                {r.source === 'pdc'
+                  ? `WA disclosure · ${r.id}`
+                  : r.source === 'king'
+                    ? 'King County Council'
+                    : 'Open States'}{' '}
+                ↗
+              </a>
+            </div>
+            <div>
+              <div className="font-medium">{r.office}</div>
+              <p className="text-sm text-ink-2">
+                {r.level}
+                {r.place !== r.state ? ` · ${r.place}` : ''}
+              </p>
+              {r.status && <p className="mt-1 text-sm text-ink-2">{r.status}</p>}
+            </div>
+            {r.kind === 'Officeholder' ? (
+              <p className="text-sm text-ink-2">
+                {r.term ? `Listed term ends ${r.term}` : 'Roster entry'}
+              </p>
+            ) : (
+              <dl className="text-sm">
+                {[
+                  ['Contributions', r.received],
+                  ['Expenditures', r.spent],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="flex flex-wrap justify-between gap-2 border-b border-rule py-1"
+                  >
+                    <dt>{label}</dt>
+                    <dd className="num font-semibold">{money(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </li>
+        ))}
+      </ul>
+      <nav aria-label="Results" className="flex justify-between py-6">
+        {offset > 0 && (
+          <Link className="btn" href={page(Math.max(offset - 25, 0))}>
+            Previous
+          </Link>
+        )}
+        {next !== null && (
+          <Link className="btn btn-primary ml-auto" href={page(next)}>
+            Next 25 →
+          </Link>
+        )}
+      </nav>
+    </section>
+  );
+}

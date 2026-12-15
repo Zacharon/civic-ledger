@@ -1,0 +1,120 @@
+import { gunzipSync } from 'node:zlib';
+import { z } from 'zod';
+import { defineCapability } from '../capability';
+import edition from './directory-data.json';
+
+const kind = z.enum(['Officeholder', 'Candidate', 'Committee']);
+const level = z.enum(['State', 'County', 'City', 'City and county', 'Other']);
+const amount = z
+  .string()
+  .regex(/^-?\d+(\.\d{1,2})?$/)
+  .nullish();
+const record = z.object({
+  id: z.string(),
+  name: z.string(),
+  state: z.string(),
+  place: z.string(),
+  level,
+  kind,
+  office: z.string(),
+  source: z.string(),
+  county: z.string().optional(),
+  status: z.string().optional(),
+  year: z.string().optional(),
+  term: z.string().nullish(),
+  received: amount,
+  spent: amount,
+});
+const normalize = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+function load() {
+  const rows = record
+    .array()
+    .parse(JSON.parse(gunzipSync(Buffer.from(edition.records, 'base64')).toString()));
+  // PDC groups judicial candidates together regardless of the government they serve.
+  for (const row of rows) {
+    if (row.source !== 'pdc' || row.kind !== 'Candidate' || row.level !== 'Other') continue;
+    if (/^(STATE SUPREME COURT JUSTICE|APPEALS COURT JUDGE|STATE BOARD)/.test(row.office))
+      row.level = 'State';
+    if (row.office.startsWith('MUNICIPAL COURT JUDGE')) row.level = 'City';
+  }
+  return rows.map((row) => ({
+    row,
+    search: normalize(
+      [
+        row.name,
+        row.place,
+        row.office,
+        row.county && `${row.county} County`,
+        row.state,
+        row.year,
+        row.status,
+      ].join(' '),
+    ),
+  }));
+}
+let cache: ReturnType<typeof load> | undefined;
+
+function sourceUrl(row: z.infer<typeof record>) {
+  if (row.source === 'pdc')
+    return `https://data.wa.gov/resource/3h9x-7bvm.json?id=${encodeURIComponent(row.id)}`;
+  if (row.source === 'king')
+    return 'https://kingcounty.gov/en/dept/council/governance-leadership/county-council/councilmembers-districts';
+  return `https://github.com/openstates/people/blob/${edition.revision}/data/${row.source}`;
+}
+
+export const directoryList = defineCapability({
+  name: 'directory.list',
+  version: 1,
+  kind: 'read',
+  audience: 'public',
+  summary:
+    'Search the dated state and local roster and Washington campaign filings. Amounts are USD strings or unavailable. A filing does not establish election or active status.',
+  input: z.strictObject({
+    q: z.string().max(100).optional(),
+    kind: kind.optional(),
+    level: level.optional(),
+    state: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .optional(),
+    year: z.enum(['2025', '2026']).optional(),
+    sort: z.enum(['received', 'spent']).optional(),
+    offset: z.number().int().min(0).max(100000).default(0),
+  }),
+  output: z.object({
+    retrieved: z.string(),
+    total: z.number(),
+    states: z.array(z.string()),
+    items: z.array(record.extend({ url: z.string() })),
+    next: z.number().nullable(),
+  }),
+  async handler(_ctx, input) {
+    const demo = process.env.NEXT_PUBLIC_CIVIC_LEDGER_DEMO === '1';
+    if (!demo) cache ??= load();
+    const rows = demo ? [] : (cache ?? []);
+    const words = normalize(input.q ?? '')
+      .trim()
+      .split(/\s+/);
+    const matches = rows.filter(
+      ({ row, search }) =>
+        (!input.kind || row.kind === input.kind) &&
+        (!input.state || row.state === input.state) &&
+        (!input.year || row.year === input.year) &&
+        (!input.sort || row[input.sort] != null) &&
+        (!input.level ||
+          input.level === row.level ||
+          (row.level === 'City and county' && ['City', 'County'].includes(input.level))) &&
+        words.every((w) => search.includes(w)),
+    );
+    const sort = input.sort;
+    if (sort) matches.sort((a, b) => Number(b.row[sort]) - Number(a.row[sort]));
+    const end = input.offset + 25;
+    return {
+      retrieved: edition.retrieved,
+      total: matches.length,
+      states: [...new Set(rows.map((r) => r.row.state))].sort(),
+      items: matches.slice(input.offset, end).map(({ row }) => ({ ...row, url: sourceUrl(row) })),
+      next: end < matches.length ? end : null,
+    };
+  },
+});

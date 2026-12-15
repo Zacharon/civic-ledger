@@ -6,6 +6,7 @@ import { MetricCell, metricValue } from '@/components/explore/cell';
 import { MemberFinder } from '@/components/home/member-finder';
 import { PartyChip } from '@/components/party-chip';
 import { SourceList, SourceNotes } from '@/components/sources';
+import { DEMO_BUILD } from '@/lib/demo';
 import { columnById } from '@/lib/explore-columns';
 import { serializeExplore } from '@/lib/explore-params';
 import { formatDate, formatNumber, formatShare, seatLabel } from '@/lib/format';
@@ -59,7 +60,31 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="page-frame grid grid-cols-1 gap-12 pt-10 pb-16 md:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-16">
+      {!DEMO_BUILD && (
+        <nav
+          aria-label="Public records"
+          className="page-frame grid sm:grid-cols-3 border-b border-rule"
+        >
+          {[
+            ['/explore', 'Congress', 'Members and voting records'],
+            ['/races', 'Federal races', 'Candidates and campaign money'],
+            ['/directory', 'State and local', 'Officials and Washington filings'],
+          ].map(([href, title, detail]) => (
+            <Link
+              key={href}
+              href={href ?? '/'}
+              className="group flex items-center justify-between gap-2 border-rule px-3 py-3 hover:bg-accent-wash sm:border-l sm:px-5 sm:py-5 first:border-l-0"
+            >
+              <span>
+                <strong className="block text-accent">{title}</strong>
+                <span className="text-sm text-ink-2">{detail}</span>
+              </span>
+              <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-accent" />
+            </Link>
+          ))}
+        </nav>
+      )}
+      <section className="page-frame grid grid-cols-1 gap-12 pt-8 pb-16 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-16">
         <div className="min-w-0 max-w-2xl">
           <h1 className="page-title">The public record of Congress, in one table.</h1>
           <p className="mt-5 max-w-xl text-lg text-ink-2">
@@ -75,7 +100,10 @@ export default async function HomePage() {
             coverage varies by section.
           </p>
 
-          <search aria-label="Home member search" className="mt-8 block max-w-xl">
+          <search
+            aria-label="Home member search"
+            className="mt-6 block max-w-xl border-l-4 border-accent bg-accent-wash p-4"
+          >
             <form action="/explore">
               <label htmlFor="home-search" className="text-sm font-semibold">
                 Find a member of Congress
@@ -94,7 +122,7 @@ export default async function HomePage() {
                     required
                     maxLength={100}
                     autoComplete="off"
-                    placeholder="Last or full name"
+                    placeholder="Name"
                     className="field h-12 w-full pl-11 text-lg"
                   />
                 </div>

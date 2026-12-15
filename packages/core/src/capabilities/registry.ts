@@ -2,6 +2,7 @@ import type { Capability } from '../capability';
 import { votesAttendance } from './attendance';
 import { chamberComposition } from './chamber';
 import { curatedValidate } from './curated';
+import { directoryList } from './directory';
 import { districtsShape } from './districts';
 import { explainersList } from './explainers';
 import { exploreTable } from './explore';
@@ -24,6 +25,7 @@ import { votesList } from './votes';
  * `ingest.run@1` is operator-only and lives in packages/ingest (contract in contracts/ingest).
  */
 export const registry = {
+  'directory.list': directoryList,
   'people.search': peopleSearch,
   'people.get': peopleGet,
   'people.compare': peopleCompare,

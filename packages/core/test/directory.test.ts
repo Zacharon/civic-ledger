@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from 'vitest';
+import { dispatch } from '../src/dispatch';
+import { useSeededDb } from './helpers';
+
+describe('directory.list • December public edition', () => {
+  const db = useSeededDb();
+  const find = (input: Record<string, unknown>) => dispatch('directory.list', input, db.ctx());
+  it('sorts reported contributions across filings and retains reported zero', async () => {
+    const first = await find({ sort: 'received', kind: 'Candidate' });
+    const amounts = first.items.map((row) => Number(row.received));
+    expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
+    const last = await find({ sort: 'received', kind: 'Candidate', offset: first.total - 25 });
+    expect(last.items.every((row) => row.received != null)).toBe(true);
+    expect(last.items.some((row) => Number(row.received) === 0)).toBe(true);
+  });
+  it('keeps city and county roles separate and a combined office unique', async () => {
+    const denver = { q: 'Denver', state: 'CO', kind: 'Officeholder' };
+    const combined = await find({ ...denver, level: 'City and county' });
+    expect(combined.total).toBe(1);
+    for (const level of ['City', 'County'])
+      expect((await find({ ...denver, level })).items).toEqual(combined.items);
+    const council = await find({ level: 'County', kind: 'Officeholder', state: 'WA' });
+    expect(council.total).toBe(9);
+    expect(new Set(council.items.map((r) => r.office)).size).toBe(9);
+    expect(
+      (await find({ kind: 'Officeholder', state: 'WA', level: 'City', q: 'Tacoma' })).items[0]
+        ?.office,
+    ).toBe('Mayor');
+  });
+  it('finds state court filings under State', async () => {
+    const input = { kind: 'Candidate', q: 'state supreme court justice' };
+    expect((await find({ ...input, level: 'State' })).total).toBeGreaterThan(0);
+    expect((await find({ ...input, level: 'Other' })).total).toBe(0);
+  });
+  it('keeps missing amounts unknown and filings distinct from office', async () => {
+    const result = await find({ kind: 'Candidate', year: '2026', level: 'County' });
+    expect(result.items.find((r) => r.id === 'ca-2026-3393599')?.received).toBeNull();
+    expect(result.items.find((r) => r.id === 'ca-2026-3391656')?.received).toBe('26954.66');
+    expect((await find({ year: '2026', kind: 'Officeholder' })).total).toBe(0);
+    expect((await find({ kind: 'Committee', state: 'CA' })).total).toBe(0);
+  });
+  it('paginates by record and does not expose the public roster in demo mode', async () => {
+    const first = await find({});
+    expect(first.states).toHaveLength(50);
+    const second = await find({ offset: first.next });
+    expect(new Set([...first.items, ...second.items].map((x) => x.id)).size).toBe(50);
+    vi.stubEnv('NEXT_PUBLIC_CIVIC_LEDGER_DEMO', '1');
+    try {
+      expect((await find({})).total).toBe(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
