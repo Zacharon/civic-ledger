@@ -1,0 +1,114 @@
+[
+  {
+    "state": "AZ",
+    "publisher": "Arizona Secretary of State",
+    "url": "https://azsos.gov/elections/campaign-finance-reporting",
+    "checked": "2026-12-15",
+    "evidence": "search index"
+  },
+  {
+    "state": "CA",
+    "publisher": "California Secretary of State",
+    "url": "https://www.sos.ca.gov/campaign-lobbying/helpful-resources/raw-data-campaign-finance-and-lobbying-activity",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "CO",
+    "publisher": "Colorado Secretary of State",
+    "url": "https://tracer.sos.colorado.gov/PublicSite/DataDownload.aspx",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "FL",
+    "publisher": "Florida Division of Elections",
+    "url": "https://dos.fl.gov/elections/candidates-committees/campaign-finance/campaign-finance-database",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "ID",
+    "publisher": "Idaho Secretary of State",
+    "url": "https://sunshine.voteidaho.gov/campaignfinance/",
+    "checked": "2026-12-15",
+    "evidence": "application shell"
+  },
+  {
+    "state": "IL",
+    "publisher": "Illinois State Board of Elections",
+    "url": "https://www.elections.il.gov/campaigndisclosure/ExpenditureSearchByAllExpenditures.aspx",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "LA",
+    "publisher": "Louisiana Board of Ethics",
+    "url": "https://ethics.la.gov/CampaignFinanceSearch/",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "MA",
+    "publisher": "Massachusetts Office of Campaign and Political Finance",
+    "url": "https://api.ocpf.us/",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "MI",
+    "publisher": "Michigan Bureau of Elections",
+    "url": "https://www.michigan.gov/sos/elections/disclosure/cfr",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "MN",
+    "publisher": "Minnesota Campaign Finance and Public Disclosure Board",
+    "url": "https://register.cfb.mn.gov/reports-and-data/self-help/data-downloads/campaign-finance/",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "NC",
+    "publisher": "North Carolina State Board of Elections",
+    "url": "https://www.ncsbe.gov/campaign-finance/search-campaign-funding-and-spending-reports-and-penalties",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "OH",
+    "publisher": "Ohio Secretary of State",
+    "url": "https://www.ohiosos.gov/elections/campaign-finance",
+    "checked": "2026-12-15",
+    "evidence": "search index"
+  },
+  {
+    "state": "OR",
+    "publisher": "Oregon Secretary of State",
+    "url": "https://sos.oregon.gov/elections/campaign-finance/pages/search-campaign-finance.aspx",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "PA",
+    "publisher": "Pennsylvania Department of State",
+    "url": "https://www.pa.gov/agencies/dos/programs/voting-and-elections/campaign-finance",
+    "checked": "2026-12-15",
+    "evidence": "landing page"
+  },
+  {
+    "state": "TX",
+    "publisher": "Texas Ethics Commission",
+    "url": "https://webservices.ethics.state.tx.us/search/cf/",
+    "checked": "2026-12-15",
+    "evidence": "search index"
+  },
+  {
+    "state": "WI",
+    "publisher": "Wisconsin Ethics Commission",
+    "url": "https://ethics.wi.gov/Pages/CampaignFinance/ViewReports.aspx",
+    "checked": "2026-12-15",
+    "evidence": "search index"
+  }
+]

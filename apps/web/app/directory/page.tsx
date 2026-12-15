@@ -8,7 +8,7 @@ const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' 
 function money(value?: string | null) {
   return value == null ? 'Unavailable' : usd.format(Number(value));
 }
-const fields = ['q', 'state', 'kind', 'level', 'year', 'sort', 'district'] as const;
+const fields = ['q', 'state', 'kind', 'level', 'year', 'sort', 'district', 'place'] as const;
 export default async function Directory({
   searchParams,
 }: {
@@ -53,10 +53,9 @@ export default async function Directory({
         <aside className="border-l-2 border-accent pl-5 text-sm leading-relaxed">
           <strong>Base records · {retrieved}</strong>
           <p>
-            All 50 state rosters and selected mayors. Local coverage includes city councils in
-            Minneapolis, New York City and Seattle, the Seattle School Board and county boards in
-            King, Pierce, Los Angeles and Miami-Dade counties. Washington filings cover 2025 and
-            2026.
+            All 50 state rosters, selected mayors, councils, county boards and school boards. Denver
+            and San Francisco appear under both city and county filters. This directory includes
+            Washington filings for 2025 and 2026.
           </p>
           <p className="mt-2">
             <Link href="/explore" className="link-quiet underline">
@@ -82,6 +81,12 @@ export default async function Directory({
         action="/directory"
         className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-3 border-t-2 border-ink bg-accent-wash p-3 sm:p-4 lg:grid-cols-[2fr_1fr_1.25fr_1fr_1.5fr_auto] lg:items-end"
       >
+        {query.has('place') && (
+          <label className="col-span-full">
+            Exact jurisdiction{' '}
+            <input className="field" name="place" defaultValue={query.get('place') ?? ''} />
+          </label>
+        )}
         {query.has('district') && (
           <label className="col-span-full">
             District{' '}
@@ -149,6 +154,34 @@ export default async function Directory({
           </span>
         </label>
       </form>
+      {result.data.filingPortals.length > 0 && (
+        <details className="border-b border-rule py-4 text-sm" open={query.has('state')}>
+          <summary className="font-semibold cursor-pointer text-accent">
+            Find campaign filings on state websites ({result.data.filingPortals.length})
+          </summary>
+          <p className="mt-2 max-w-3xl">
+            These publishers host additional records outside Tabulist. Search by committee and
+            election year. Local candidates may file with a city or county clerk.
+          </p>
+          <ul className="grid gap-3 mt-4 md:grid-cols-2">
+            {result.data.filingPortals.map((p) => (
+              <li key={p.state}>
+                <a href={p.url} className="link">
+                  {p.state} · {p.publisher} ↗
+                </a>
+                <p className="text-ink-2 text-xs">
+                  {p.checked} ·{' '}
+                  {p.evidence === 'search index'
+                    ? 'Found via search. Direct access unconfirmed.'
+                    : p.evidence === 'application shell'
+                      ? 'Requires JavaScript'
+                      : 'Publisher page checked'}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink py-4">
         <strong className="num">
           {items.length ? `${offset + 1}–${offset + items.length} of ` : ''}
@@ -210,7 +243,18 @@ export default async function Directory({
               <div className="font-medium">{r.office}</div>
               <p className="text-sm text-ink-2">
                 {r.level}
-                {r.place !== r.state ? ` · ${r.place}` : ''}
+                {r.place !== r.state && (
+                  <>
+                    {' '}
+                    ·{' '}
+                    <Link
+                      className="link"
+                      href={`/directory?${new URLSearchParams({ state: r.state, place: r.place })}`}
+                    >
+                      {r.place}
+                    </Link>
+                  </>
+                )}
               </p>
               {r.status && <p className="mt-1 text-sm text-ink-2">{r.status}</p>}
             </div>

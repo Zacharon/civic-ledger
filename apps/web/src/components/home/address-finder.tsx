@@ -112,7 +112,12 @@ export function AddressFinder() {
                         className="link"
                         href={
                           '/directory?' +
-                          new URLSearchParams({ state: area.state, kind: 'Officeholder', q: place })
+                          new URLSearchParams({
+                            state: area.state,
+                            kind: 'Officeholder',
+                            place:
+                              area.state === 'NY' && place === 'New York' ? 'New York City' : place,
+                          })
                         }
                       >
                         Browse {place} offices

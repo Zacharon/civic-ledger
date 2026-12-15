@@ -1,0 +1,108 @@
+[
+  {
+    "state": "TX",
+    "level": "School board",
+    "place": "Dallas Independent School District",
+    "title": "Trustee",
+    "source": "https://www.dallasisd.org/board-of-trustees/board-members/",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Lance Currie",
+      "District 2": "Sarah Weinberg",
+      "District 3": "Dan Micciche",
+      "District 4": "Prisma Y. García",
+      "District 5": "Byron Sanders",
+      "District 6": "Joyce Foreman",
+      "District 7": "Ben Mackey",
+      "District 8": "Joe Carreón",
+      "District 9": "Ed Turner"
+    }
+  },
+  {
+    "state": "TN",
+    "level": "School board",
+    "place": "Metropolitan Nashville Public Schools",
+    "title": "Board of Education member",
+    "source": "https://www.mnps.org/about/board-of-education",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Robert Taylor",
+      "District 2": "Rachael Anne Elrod",
+      "District 3": "Zach Young",
+      "District 4": "Berthena Nabaa-McKinney",
+      "District 5": "TK Fayne",
+      "District 6": "Cheryl Mayes",
+      "District 7": "Freda Player",
+      "District 8": "Erin Block",
+      "District 9": "Abigail Tylor"
+    }
+  },
+  {
+    "state": "NM",
+    "level": "School board",
+    "place": "Albuquerque Public Schools",
+    "title": "Board of Education member",
+    "source": "https://www.aps.edu/about-us/board/board-members",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Janelle Astorga",
+      "District 2": "Ronalda Tome-Warito",
+      "District 3": "Rebecca Betzen",
+      "District 4": "Heather Benavidez",
+      "District 5": "Joshua Martinez",
+      "District 6": "Warigia Bowman",
+      "District 7": "Courtney I. Jackson"
+    }
+  },
+  {
+    "state": "NC",
+    "level": "School board",
+    "place": "Charlotte-Mecklenburg Schools",
+    "title": "Board of Education member",
+    "source": "https://www.cmsk12.org/board/board-members",
+    "retrieved": "2026-12-15",
+    "members": {
+      "District 1": "Charlitta Hatch",
+      "District 2": "Shamaiye Haynes",
+      "District 3": "Gregory 'Dee' Rankin",
+      "District 4": "Stephanie Sneed",
+      "District 5": "Cynthia Stone",
+      "District 6": "Anna London"
+    }
+  },
+  {
+    "state": "VA",
+    "level": "School board",
+    "place": "Fairfax County Public Schools",
+    "title": "School board member",
+    "source": "https://www.fcps.edu/about-fcps/leadership/school-board/school-board-members",
+    "retrieved": "2026-12-15",
+    "members": {
+      "Braddock District": "Tom Dannan",
+      "Dranesville District": "Robyn Lady",
+      "Franconia District": "Marcia St. John-Cunning",
+      "Hunter Mill District": "Melanie K. Meren",
+      "Mason District": "Ricardy Anderson",
+      "Mount Vernon District": "Mateo Dunne",
+      "Providence District": "Karl Frisch",
+      "Springfield District": "Sandy Anderson",
+      "Sully District": "Seema Dixit"
+    }
+  },
+  {
+    "state": "UT",
+    "level": "School board",
+    "place": "Salt Lake City School District",
+    "title": "Board of Education member",
+    "source": "https://www.slcschools.org/board-of-education-home",
+    "retrieved": "2026-12-15",
+    "members": {
+      "Precinct 1": "Bryce Williams",
+      "Precinct 2": "Charlotte Fife-Jepperson",
+      "Precinct 3": "Ashley Anderson",
+      "Precinct 4": "Nate Salazar",
+      "Precinct 6": "Bryan Jensen",
+      "Precinct 7": "Amanda Longwell"
+    }
+  }
+]
