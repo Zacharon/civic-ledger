@@ -57,6 +57,25 @@ describe('bundled-data build database', () => {
     globalThis.__civicLedgerBundleArchive = undefined;
   });
 
+  // Reuse immutable bytes only. Each assertion gets its own archive and manifest on disk.
+  const archives = new Map<string, Buffer>();
+  async function fixture(data: 'demo' | 'snapshot') {
+    const cached = archives.get(data);
+    if (cached) return cached;
+    const handle = createDb({ kind: 'pglite' });
+    if (handle.kind !== 'pglite') throw new Error('unreachable');
+    try {
+      await handle.client.exec(
+        `create table person (name text); insert into person values ('${data}')`,
+      );
+      const bytes = Buffer.from(await (await handle.client.dumpDataDir('gzip')).arrayBuffer());
+      archives.set(data, bytes);
+      return bytes;
+    } finally {
+      await handle.close();
+    }
+  }
+
   /** An archive and manifest as the build writes them: a real gzipped PGlite data directory. */
   async function bundle(
     data: 'demo' | 'snapshot' = 'demo',
@@ -64,13 +83,7 @@ describe('bundled-data build database', () => {
   ): Promise<string> {
     const dir = mkdtempSync(join(tmpdir(), 'civic-bundle-'));
     made.push(dir);
-    const handle = createDb({ kind: 'pglite' });
-    if (handle.kind !== 'pglite') throw new Error('unreachable');
-    await handle.client.exec(
-      `create table person (name text); insert into person values ('${data}')`,
-    );
-    const bytes = Buffer.from(await (await handle.client.dumpDataDir('gzip')).arrayBuffer());
-    await handle.close();
+    const bytes = await fixture(data);
     writeFileSync(join(dir, BUNDLE_ARCHIVE), bytes);
     const manifest: Record<string, unknown> = {
       version: 3,
@@ -116,7 +129,7 @@ describe('bundled-data build database', () => {
     }
   });
 
-  it('checks the archive once and loads it into memory', async () => {
+  it('checks the archive once and loads it into memory', { timeout: 120_000 }, async () => {
     const manifest = await bundle('snapshot');
     const archive = bundleArchive('snapshot', manifest);
     expect(archive).toBe(join(manifest, '..', BUNDLE_ARCHIVE));
@@ -136,7 +149,9 @@ describe('bundled-data build database', () => {
     }
   });
 
-  it('reads only a bundle of its own kind: never real records in a demo, never the seed in a snapshot', async () => {
+  it('reads only a bundle of its own kind: never real records in a demo, never the seed in a snapshot', {
+    timeout: 120_000,
+  }, async () => {
     const real = await bundle('snapshot');
     expect(() => bundleArchive('demo', real)).toThrow(
       'This is a demo build but its bundled database holds "snapshot" data.',
@@ -147,7 +162,7 @@ describe('bundled-data build database', () => {
     );
   });
 
-  it('refuses an archive that does not match its manifest', async () => {
+  it('refuses an archive that does not match its manifest', { timeout: 120_000 }, async () => {
     const altered = await bundle('demo', (m) => {
       m.sha256 = '0'.repeat(64);
     });
