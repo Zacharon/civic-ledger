@@ -134,6 +134,22 @@ export async function retentionPlan(store: Store, secret: string): Promise<strin
   return remove;
 }
 
+/**
+ * The connection that checks the restore target is empty. Every limit is set, so a target
+ * that hangs (a lock held elsewhere, an overloaded server) fails the restore instead of
+ * stalling it: 30 s to connect, 60 s per statement on the server, 30 s for a lock, and a
+ * 90 s client-side cap in case the server never answers.
+ */
+export function restorePreflightClientConfig(connectionString: string): pg.ClientConfig {
+  return {
+    connectionString,
+    connectionTimeoutMillis: 30_000,
+    statement_timeout: 60_000,
+    lock_timeout: 30_000,
+    query_timeout: 90_000,
+  };
+}
+
 export async function restoreBackup(options: {
   targetUrl: string;
   expectedDatabase: string;
@@ -192,10 +208,7 @@ export async function restoreBackup(options: {
       Number(/PostgreSQL\) (\d+)/.exec(version)?.[1]) !== Number(record.serverVersion.split('.')[0])
     )
       throw new Error('pg_restore major version must match backup server');
-    const client = new pg.Client({
-      connectionString: options.targetUrl,
-      connectionTimeoutMillis: 30_000,
-    });
+    const client = new pg.Client(restorePreflightClientConfig(options.targetUrl));
     await client.connect();
     try {
       const { rows } = await client.query<{ count: string }>(
