@@ -1,0 +1,37 @@
+name: Review campaign payment history
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 8 * * 2'
+permissions:
+  contents: read
+concurrency:
+  group: payment-history
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: vars.TABULIST_PAYMENT_HISTORY == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Collect the last two complete months and compare with reviewed editions
+        run: |
+          set -euo pipefail
+          first=$(date -u +%Y-%m-01)
+          for n in 1 2; do
+            period=$(date -u -d "$first -$n month" +%Y-%m)
+            node scripts/payment-edition.mjs "$period" review
+            node scripts/payment-changes.mjs "packages/core/src/payments/$period.json" "review/$period.json" "review/$period-changes.json"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: payment-editions-${{ github.run_id }}-${{ github.run_attempt }}
+          path: review/
+          if-no-files-found: error
+          retention-days: 90

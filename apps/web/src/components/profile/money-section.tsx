@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ReceiptsStack } from '@/components/charts/receipts-stack';
 import { ScrollRegion } from '@/components/scroll-region';
 import { SourceList, SourceMark, SourceNotes } from '@/components/sources';
+import { DEMO_BUILD } from '@/lib/demo';
 import { formatCents, formatDate, formatShare } from '@/lib/format';
 import { read } from '@/server/capabilities';
 import { sourceInfos } from '@/server/sources';
@@ -64,6 +65,14 @@ export async function MoneySection({ slug, cycle }: { slug: string; cycle: numbe
         </nav>
       ) : null}
 
+      {!DEMO_BUILD && money.cycle === 2026 && (
+        <Link
+          className="link inline-block mb-4"
+          href={`/payments?q=${encodeURIComponent(totals.fecCandidateId)}`}
+        >
+          See individual committee contributions to this campaign
+        </Link>
+      )}
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4 sm:gap-x-8">
         <div data-stat="raised" data-value={JSON.stringify(totals.totalReceiptsCents)}>
           <dt className="text-sm text-ink-2">Raised</dt>

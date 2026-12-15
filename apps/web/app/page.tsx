@@ -108,6 +108,16 @@ export default async function HomePage() {
                 </div>
               </form>
             </search>
+            {!DEMO_BUILD && (
+              <div className="mt-4 flex gap-5 text-sm font-semibold">
+                <Link href="#member-finder-title" className="link">
+                  Find by address
+                </Link>
+                <Link href="/payments" className="link">
+                  Trace campaign payments
+                </Link>
+              </div>
+            )}
           </div>
           <Capitol />
         </div>

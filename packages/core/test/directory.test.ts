@@ -19,7 +19,12 @@ describe('directory.list • December public edition', () => {
     expect(combined.total).toBe(1);
     for (const level of ['City', 'County'])
       expect((await find({ ...denver, level })).items).toEqual(combined.items);
-    const council = await find({ level: 'County', kind: 'Officeholder', state: 'WA' });
+    const council = await find({ q: 'King', level: 'County', kind: 'Officeholder', state: 'WA' });
+    expect((await find({ level: 'School board' })).total).toBe(7);
+    expect((await find({ q: 'Pierce County', level: 'County', kind: 'Officeholder' })).total).toBe(
+      7,
+    );
+    expect((await find({ q: 'Seattle City council', kind: 'Officeholder' })).total).toBe(9);
     expect(council.total).toBe(9);
     expect(new Set(council.items.map((r) => r.office)).size).toBe(9);
     expect(

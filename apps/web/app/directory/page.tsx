@@ -8,7 +8,7 @@ const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' 
 function money(value?: string | null) {
   return value == null ? 'Unavailable' : usd.format(Number(value));
 }
-const fields = ['q', 'state', 'kind', 'level', 'year', 'sort'] as const;
+const fields = ['q', 'state', 'kind', 'level', 'year', 'sort', 'district'] as const;
 export default async function Directory({
   searchParams,
 }: {
@@ -51,10 +51,11 @@ export default async function Directory({
           </p>
         </div>
         <aside className="border-l-2 border-accent pl-5 text-sm leading-relaxed">
-          <strong>Coverage as of {retrieved}</strong>
+          <strong>Base records · {retrieved}</strong>
           <p>
-            State rosters in 50 states, selected mayors and the King County Council. Washington
-            campaign and committee filings cover 2025 and 2026.
+            All 50 state rosters, selected mayors, King and Pierce county councils, Seattle City
+            Council and Seattle School Board. Washington campaign and committee filings cover 2025
+            and 2026.
           </p>
           <p className="mt-2">
             <Link href="/explore" className="link-quiet underline">
@@ -67,6 +68,10 @@ export default async function Directory({
             ·{' '}
             <Link className="underline" href="/committees">
               PACs and parties
+            </Link>{' '}
+            ·{' '}
+            <Link className="link" href="/payments?source=WA">
+              Campaign payments
             </Link>
           </p>
         </aside>
@@ -76,6 +81,12 @@ export default async function Directory({
         action="/directory"
         className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-3 border-t-2 border-ink bg-accent-wash p-3 sm:p-4 lg:grid-cols-[2fr_1fr_1.25fr_1fr_1.5fr_auto] lg:items-end"
       >
+        {query.has('district') && (
+          <label className="col-span-full">
+            District{' '}
+            <input className="field" name="district" defaultValue={query.get('district') ?? ''} />
+          </label>
+        )}
         <label className="col-span-2 text-sm font-semibold lg:col-span-1">
           Name, place or office
           <input
@@ -92,7 +103,11 @@ export default async function Directory({
             ['state', 'State', states],
             ['kind', 'Record', ['Officeholder', 'Candidate', 'Committee']],
             ['year', 'Filing year', ['2026', '2025']],
-            ['level', 'Government', ['State', 'County', 'City', 'City and county', 'Other']],
+            [
+              'level',
+              'Government',
+              ['State', 'County', 'City', 'City and county', 'School board', 'Other'],
+            ],
           ] as const
         ).map(([key, label, choices]) => (
           <label key={key} className="min-w-0 text-sm font-semibold">
@@ -184,7 +199,9 @@ export default async function Directory({
                   ? `WA disclosure · ${r.id}`
                   : r.source === 'king'
                     ? 'King County Council'
-                    : 'Open States'}{' '}
+                    : r.retrieved
+                      ? `Official roster · ${r.retrieved}`
+                      : 'Open States'}{' '}
                 ↗
               </a>
             </div>

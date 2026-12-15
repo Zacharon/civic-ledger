@@ -149,6 +149,9 @@ export default async function Committees({
               <a href={r.url} className="text-sm underline underline-offset-4">
                 FEC · {r.id} ↗
               </a>
+              <Link className="link ml-3 text-sm" href={`/payments?q=${r.id}`}>
+                View candidate contributions
+              </Link>
               <h2 className="mt-1 text-lg font-semibold leading-tight wrap-anywhere">{r.name}</h2>
               <p className="mt-2 text-sm text-ink-2">
                 {r.future
@@ -160,7 +163,7 @@ export default async function Committees({
               {active && largest > 0 && Number(r[active[0]]) >= 0 && (
                 <svg className="mt-3 h-2 w-full bg-sunk" aria-hidden="true">
                   <rect
-                    width={String((Number(r[active[0]]) / largest) * 100) + '%'}
+                    width={`${String((Number(r[active[0]]) / largest) * 100)}%`}
                     height="100%"
                     fill="var(--bar)"
                   />

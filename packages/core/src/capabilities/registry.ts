@@ -1,4 +1,5 @@
 import type { Capability } from '../capability';
+import { addressLookup } from './address';
 import { votesAttendance } from './attendance';
 import { chamberComposition } from './chamber';
 import { committeesList } from './committees';
@@ -11,6 +12,7 @@ import { exploreFacets } from './facets';
 import { frameworksEvaluate, frameworksList } from './frameworks';
 import { peopleGlance } from './glance';
 import { moneySummary } from './money';
+import { paymentsList } from './payments';
 import { peopleCompare, peopleGet, peopleSearch } from './people';
 import { policyAreas } from './policy';
 import { peoplePortrait } from './portraits';
@@ -26,6 +28,8 @@ import { votesList } from './votes';
  * `ingest.run@1` is operator-only and lives in packages/ingest (contract in contracts/ingest).
  */
 export const registry = {
+  'address.lookup': addressLookup,
+  'payments.list': paymentsList,
   'committees.list': committeesList,
   'directory.list': directoryList,
   'people.search': peopleSearch,

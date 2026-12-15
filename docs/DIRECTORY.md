@@ -1,6 +1,6 @@
 # State and local records
 
-The December 14, 2026 edition contains 16,303 records. Counts refer to roles
+The December 14, 2026 base contains 16,303 records. On December 15, 23 more offices brought the directory to 16,326 records. Counts refer to roles
 or reporting years. A person may have multiple records. The federal Explore
 table and Races retain their own sources and update schedule.
 
@@ -8,6 +8,9 @@ table and Races retain their own sources and update schedule.
 | --- | ---: | --- |
 | [Open States](https://github.com/openstates/people/tree/c065715eda294ead4daf78fafc553f6ac7400dac/data) | 7,492 state roles and 305 municipal roles | Roster entries in all 50 states. Terms without end dates may lag changes. Some vacancies, appointments and local offices are absent. |
 | [King County](https://kingcounty.gov/en/dept/council/governance-leadership/county-council/councilmembers-districts) | 9 | Council only. |
+| [Pierce County](https://www.piercecountywa.gov/99/Pierce-County-Council) | 7 | Council districts |
+| [Seattle](https://seattle.gov/council/members) | 9 | Seven council districts and two at-large positions |
+| [Seattle Public Schools](https://www.seattleschools.org/about/school-board/meet-the-board/) | 7 | School board districts |
 | [Washington PDC](https://data.wa.gov/Politics/Campaign-Finance-Summary/3h9x-7bvm) | 5,431 candidate and 3,066 committee records | 2025 and 2026 filings, including discontinued campaigns and out-of-state committees reporting in Washington. |
 
 The directory describes what each publisher listed. It does not resolve identities across publishers,
@@ -22,7 +25,7 @@ Use `GET /api/v1/directory.list?state=WA&year=2026&kind=Candidate&sort=received`
 or the same parameters on `/directory`. The MCP tool accepts the same fields.
 Optional filters include `q` (all words, accent insensitive), `state` (two capitals),
 `year`, `kind` (Officeholder, Candidate or Committee) and `level` (State, County,
-City, City and county or Other). Name order is the default. Use `sort=spent` or
+City, City and county, School board or Other), plus exact district suffix via `district`. Name order is the default. Use `sort=spent` or
 `sort=received` for descending amounts. Pass the returned `next` as `offset` for the
 next 25 records. The demo returns no directory rows.
 

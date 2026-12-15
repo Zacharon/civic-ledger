@@ -47,7 +47,7 @@ export interface Stack {
   mcp(name: string, input: Record<string, unknown>): ReturnType<Client['callTool']>;
 }
 
-export const POST_ONLY = new Set<string>(['frameworks.evaluate']);
+export const POST_ONLY = new Set<string>(['address.lookup', 'frameworks.evaluate']);
 
 /** Boots an in-memory seeded PGlite plus an HTTP handler and an in-process MCP client/server pair. */
 export function seededStack(): () => Stack {

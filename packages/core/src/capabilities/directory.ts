@@ -4,7 +4,7 @@ import { defineCapability } from '../capability';
 import edition from './directory-data.json';
 
 const kind = z.enum(['Officeholder', 'Candidate', 'Committee']);
-const level = z.enum(['State', 'County', 'City', 'City and county', 'Other']);
+const level = z.enum(['State', 'County', 'City', 'City and county', 'School board', 'Other']);
 const amount = z
   .string()
   .regex(/^-?\d+(\.\d{1,2})?$/)
@@ -18,6 +18,7 @@ const record = z.object({
   kind,
   office: z.string(),
   source: z.string(),
+  retrieved: z.string().optional(),
   county: z.string().optional(),
   status: z.string().optional(),
   year: z.string().optional(),
@@ -37,6 +38,76 @@ function load() {
       row.level = 'State';
     if (row.office.startsWith('MUNICIPAL COURT JUDGE')) row.level = 'City';
   }
+
+  const groups = [
+    [
+      'County',
+      'Pierce County',
+      'County council',
+      'https://www.piercecountywa.gov/99/Pierce-County-Council',
+      [
+        'Dave Morell',
+        'Paul Herrera',
+        'Amy Cruver',
+        'Rosie Ayala',
+        'Bryan Yambe',
+        'Jani Hitchen',
+        'Robyn Denson',
+      ],
+    ],
+    [
+      'City',
+      'Seattle',
+      'City council',
+      'https://seattle.gov/council/members',
+      [
+        'Rob Saka',
+        'Eddie Lin',
+        'Joy Hollingsworth',
+        'Maritza Rivera',
+        'Nilu Jenks',
+        'Dan Strauss',
+        'Robert Kettle',
+        'Alexis Mercedes Rinck',
+        'Dionne Foster',
+      ],
+    ],
+    [
+      'School board',
+      'Seattle Public Schools',
+      'Board director',
+      'https://www.seattleschools.org/about/school-board/meet-the-board/',
+      [
+        'Liza Rankin',
+        'Kathleen Smith',
+        'Evan Briggs',
+        'Joe Mizrahi',
+        'Vivian Song',
+        'Gina Topp',
+        'Jen LaVallee',
+      ],
+    ],
+  ] as const;
+  for (const [level, place, title, source, names] of groups) {
+    for (const [i, name] of names.entries()) {
+      rows.push({
+        id: `WA-${place}-${i + 1}`,
+        state: 'WA',
+        place,
+        level,
+        kind: 'Officeholder',
+        name,
+        source,
+        retrieved: '2026-12-15',
+        office:
+          title +
+          ' · ' +
+          (level === 'City' && i > 6 ? 'At-large position ' : 'District ') +
+          (i + 1),
+      });
+    }
+  }
+  rows.sort((a, b) => a.name.localeCompare(b.name, 'en') || a.id.localeCompare(b.id));
   return rows.map((row) => ({
     row,
     search: normalize(
@@ -55,6 +126,7 @@ function load() {
 let cache: ReturnType<typeof load> | undefined;
 
 function sourceUrl(row: z.infer<typeof record>) {
+  if (row.source.startsWith('https://')) return row.source;
   if (row.source === 'pdc')
     return `https://data.wa.gov/resource/3h9x-7bvm.json?id=${encodeURIComponent(row.id)}`;
   if (row.source === 'king')
@@ -78,6 +150,7 @@ export const directoryList = defineCapability({
       .regex(/^[A-Z]{2}$/)
       .optional(),
     year: z.enum(['2025', '2026']).optional(),
+    district: z.string().max(30).optional(),
     sort: z.enum(['received', 'spent']).optional(),
     offset: z.number().int().min(0).max(100000).default(0),
   }),
@@ -97,6 +170,7 @@ export const directoryList = defineCapability({
       .split(/\s+/);
     const matches = rows.filter(
       ({ row, search }) =>
+        (!input.district || row.office.endsWith(` · District ${input.district}`)) &&
         (!input.kind || row.kind === input.kind) &&
         (!input.state || row.state === input.state) &&
         (!input.year || row.year === input.year) &&
