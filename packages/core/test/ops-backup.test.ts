@@ -11,7 +11,12 @@ import {
   signManifest,
   verifyManifest,
 } from '../../../scripts/backup/archive';
-import { executeRetention, restoreBackup, retentionPlan } from '../../../scripts/backup/cli';
+import {
+  executeRetention,
+  restoreBackup,
+  restorePreflightClientConfig,
+  retentionPlan,
+} from '../../../scripts/backup/cli';
 import { archiveRaw, restoreRaw, verifyRawManifest } from '../../../scripts/backup/raw';
 import { type BackupRecord, compareRecords } from '../../../scripts/backup/record';
 import { persistentRawRoot, pgEnvironment } from '../../../scripts/backup/safety';
@@ -270,5 +275,16 @@ describe('authenticated backup and bounded recovery', () => {
     await expect(createStore({ BACKUP_LOCAL_DIR: path, BACKUP_S3_BUCKET: 'same' })).rejects.toThrow(
       'exactly one',
     );
+  });
+});
+
+describe('restore preflight connection', () => {
+  it('bounds the connect, every statement, lock waits and the client wait', () => {
+    const config = restorePreflightClientConfig('postgres://restore@db.example/target');
+    expect(config.connectionString).toBe('postgres://restore@db.example/target');
+    expect(config.connectionTimeoutMillis).toBe(30_000);
+    expect(config.statement_timeout).toBe(60_000);
+    expect(config.lock_timeout).toBe(30_000);
+    expect(config.query_timeout).toBe(90_000);
   });
 });

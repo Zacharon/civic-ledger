@@ -50,27 +50,26 @@ describe('web database configuration at startup', () => {
  * The public demo and snapshot builds (scripts/site/bundle.ts) read only their bundled archive,
  * loaded into memory, and only one of their own kind.
  */
-describe('bundled-data build database', () => {
+// Building and loading a real PGlite archive takes over 30 s on a slower machine while the
+// rest of the suite runs in parallel, so these tests get more room than the default.
+describe('bundled-data build database', { timeout: 120_000 }, () => {
   const made: string[] = [];
   afterEach(() => {
     for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
     globalThis.__civicLedgerBundleArchive = undefined;
   });
 
-  // Reuse immutable bytes only. Each assertion gets its own archive and manifest on disk.
-  const archives = new Map<string, Buffer>();
-  async function fixture(data: 'demo' | 'snapshot') {
-    const cached = archives.get(data);
-    if (cached) return cached;
+  // Dumping a PGlite data directory takes seconds on slower machines, and the tamper cases
+  // change only the manifest, so each kind's archive is built once and its bytes reused.
+  const archives = new Map<'demo' | 'snapshot', Promise<Buffer>>();
+  async function archiveBytes(data: 'demo' | 'snapshot'): Promise<Buffer> {
     const handle = createDb({ kind: 'pglite' });
     if (handle.kind !== 'pglite') throw new Error('unreachable');
     try {
       await handle.client.exec(
         `create table person (name text); insert into person values ('${data}')`,
       );
-      const bytes = Buffer.from(await (await handle.client.dumpDataDir('gzip')).arrayBuffer());
-      archives.set(data, bytes);
-      return bytes;
+      return Buffer.from(await (await handle.client.dumpDataDir('gzip')).arrayBuffer());
     } finally {
       await handle.close();
     }
@@ -83,7 +82,12 @@ describe('bundled-data build database', () => {
   ): Promise<string> {
     const dir = mkdtempSync(join(tmpdir(), 'civic-bundle-'));
     made.push(dir);
-    const bytes = await fixture(data);
+    let built = archives.get(data);
+    if (!built) {
+      built = archiveBytes(data);
+      archives.set(data, built);
+    }
+    const bytes = await built;
     writeFileSync(join(dir, BUNDLE_ARCHIVE), bytes);
     const manifest: Record<string, unknown> = {
       version: 3,
@@ -129,7 +133,7 @@ describe('bundled-data build database', () => {
     }
   });
 
-  it('checks the archive once and loads it into memory', { timeout: 120_000 }, async () => {
+  it('checks the archive once and loads it into memory', async () => {
     const manifest = await bundle('snapshot');
     const archive = bundleArchive('snapshot', manifest);
     expect(archive).toBe(join(manifest, '..', BUNDLE_ARCHIVE));
@@ -149,9 +153,7 @@ describe('bundled-data build database', () => {
     }
   });
 
-  it('reads only a bundle of its own kind: never real records in a demo, never the seed in a snapshot', {
-    timeout: 120_000,
-  }, async () => {
+  it('reads only a bundle of its own kind: never real records in a demo, never the seed in a snapshot', async () => {
     const real = await bundle('snapshot');
     expect(() => bundleArchive('demo', real)).toThrow(
       'This is a demo build but its bundled database holds "snapshot" data.',
@@ -162,7 +164,7 @@ describe('bundled-data build database', () => {
     );
   });
 
-  it('refuses an archive that does not match its manifest', { timeout: 120_000 }, async () => {
+  it('refuses an archive that does not match its manifest', async () => {
     const altered = await bundle('demo', (m) => {
       m.sha256 = '0'.repeat(64);
     });

@@ -65,6 +65,10 @@ tagged; the first tag waits for the production-readiness gate and owner approval
   `{ kind: 'pglite', archive }` to load a gzipped data-directory dump into memory.
 - The dev-tree audit exception for picomatch (GHSA-fc5q-39xc-vjpf, A97) is removed: GitHub
   withdrew the advisory on 2026-11-18, and the exception's 2026-12-17 expiry would have failed CI.
+- Production `render.yaml` health-checks `/api/live` (never rate limited), as the dev
+  Blueprint does, instead of `/api/health`, whose rate-limit bucket outside traffic shares.
+- The Postgres e2e fixture keeps the web process handle until the process has exited, and
+  `close()` runs every cleanup step and then reports each failure instead of swallowing them.
 - Product name is now Tabulist (D4). Page titles, header and footer wordmark, error page,
   OpenAPI title, MCP instructions, private-site realm, methodology source names, the curated
   source name and the dev seed map publisher say Tabulist. Repository, package, database and
@@ -76,6 +80,9 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 ### Fixed
 
+- The restore preflight connection (the check that the target is empty) now has a 60 s
+  statement timeout, a 30 s lock timeout and a 90 s client-side cap, so a hung target fails
+  the restore instead of stalling it (readiness VC-011).
 - Compare keeps its members while you browse: Explore and profiles carry the chosen members
   in the URL (`compare=`), a banner on Explore names them, and a profile offers "Add to
   comparison (n of 4)" or "Back to comparison" instead of always starting a new one. Before,

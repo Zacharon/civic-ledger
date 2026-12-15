@@ -15,7 +15,7 @@ import type { IngestRunReceipt } from '@civic-ledger/core';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import pg from 'pg';
-import { stopChild } from './stop-child';
+import { runAllCleanup, stopHeld } from './stop-child';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const webDir = resolve(here, '../..');
@@ -181,7 +181,7 @@ export async function startPgStack(options: { restartable?: boolean } = {}): Pro
   const port = await freePort();
   const baseUrl = `http://localhost:${port}`;
 
-  let web: ChildProcess | undefined;
+  const web: { child?: ChildProcess } = {};
   let client: Client | undefined;
 
   const spawnWeb = (env: Record<string, string>, onPort = port) =>
@@ -205,7 +205,7 @@ export async function startPgStack(options: { restartable?: boolean } = {}): Pro
       child.stderr?.on('data', (chunk: Buffer) => {
         stderr += chunk.toString();
       });
-      web = child;
+      web.child = child;
       const deadline = Date.now() + 60_000;
       while (Date.now() < deadline) {
         if (child.exitCode !== null) throw new Error(`next start exited: ${stderr}`);
@@ -220,9 +220,7 @@ export async function startPgStack(options: { restartable?: boolean } = {}): Pro
       throw new Error(`next start did not become healthy: ${stderr}`);
     },
     async stopWeb() {
-      const child = web;
-      web = undefined;
-      await stopChild(child, '[pg stack] current web app');
+      await stopHeld(web, '[pg stack] current web app');
     },
     async startMcp() {
       const transport = new StdioClientTransport({
@@ -272,7 +270,7 @@ export async function startPgStack(options: { restartable?: boolean } = {}): Pro
     },
     async restartDatabase() {
       if (!embedded) throw new Error('Restart requires this fixture to own embedded Postgres');
-      if (web || client) throw new Error('Stop web and MCP before restarting Postgres');
+      if (web.child || client) throw new Error('Stop web and MCP before restarting Postgres');
       const postgresPid = async () =>
         Number((await readFile(join(embeddedDir ?? '', 'postmaster.pid'), 'utf8')).split('\n')[0]);
       const beforePid = await postgresPid();
@@ -283,14 +281,20 @@ export async function startPgStack(options: { restartable?: boolean } = {}): Pro
       return { beforePid, afterPid };
     },
     async close() {
-      await stack.stopMcp().catch(() => undefined);
-      await stack.stopWeb().catch(() => undefined);
-      await exec(adminUrl, `drop database if exists "${database}" with (force)`).catch(
-        () => undefined,
-      );
-      if (embedded) await embedded.stop();
-      if (embeddedDir) await rm(embeddedDir, { recursive: true, force: true });
-      await rm(rawDir, { recursive: true, force: true });
+      await runAllCleanup('[pg stack]', [
+        ['stop MCP', () => stack.stopMcp()],
+        ['stop web', () => stack.stopWeb()],
+        [
+          'drop database',
+          () => exec(adminUrl, `drop database if exists "${database}" with (force)`),
+        ],
+        ['stop embedded Postgres', async () => embedded?.stop()],
+        [
+          'remove embedded data',
+          async () => embeddedDir && rm(embeddedDir, { recursive: true, force: true }),
+        ],
+        ['remove raw directory', () => rm(rawDir, { recursive: true, force: true })],
+      ]);
     },
   };
   return stack;
