@@ -15,7 +15,8 @@ export interface Guard {
 }
 
 export function ruleFor(pathname: string): RuleName {
-  if (pathname === '/api/v1/frameworks.evaluate') return 'evaluate';
+  if (pathname === '/api/v1/address.lookup' || pathname === '/api/v1/frameworks.evaluate')
+    return 'evaluate';
   if (pathname === '/api/health') return 'health';
   if (pathname.startsWith('/api/')) return 'default';
   return 'page';

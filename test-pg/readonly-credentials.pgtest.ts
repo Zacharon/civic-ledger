@@ -5,7 +5,7 @@ import { createDb, type DbHandle, dbConfigFromEnv } from '@civic-ledger/db';
 import { seedDevData } from '@civic-ledger/db/seed';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { type MigratedDatabase, migratedDatabase, rows, urlFor } from './helpers';
 
 const ROLES_SQL = fileURLToPath(new URL('../scripts/db/roles.sql', import.meta.url));
@@ -58,6 +58,7 @@ async function sqlState(run: () => Promise<unknown>): Promise<string | null> {
 
 /** VC-068 on a real role: the production configuration path ends on the select-only login. */
 describe('production read-only credentials on Postgres 17', () => {
+  afterEach(() => vi.unstubAllGlobals());
   const production = () => ({
     NODE_ENV: 'production',
     DATABASE_URL: db.database.url,
@@ -76,6 +77,7 @@ describe('production read-only credentials on Postgres 17', () => {
         items: Array<{ spec: unknown }>;
       };
       const inputs: Record<string, unknown> = {
+        'address.lookup': { address: 'Seattle City Hall', consent: true },
         'people.get': { slug },
         'people.glance': { slug },
         'people.portrait': { slug },
@@ -89,6 +91,8 @@ describe('production read-only credentials on Postgres 17', () => {
         'frameworks.evaluate': { framework: frameworks.items[0]?.spec },
       };
       for (const { name } of publicCapabilities()) {
+        if (name === 'address.lookup')
+          vi.stubGlobal('fetch', async () => Response.json({ result: { addressMatches: [] } }));
         await expect(
           dispatchByName(name, inputs[name] ?? {}, { db: handle.db }),
           name,

@@ -1,5 +1,7 @@
+import { DEMO_BUILD } from '@/lib/demo';
 import { STATE_NAMES } from '@/lib/states';
 import { read } from '@/server/capabilities';
+import { AddressFinder } from './address-finder';
 
 /** An ordinary GET form: the same state/district filter available to API and MCP readers. */
 export async function MemberFinder() {
@@ -21,6 +23,7 @@ export async function MemberFinder() {
           <p className="mt-2 text-sm text-ink-3">
             Results reflect loaded records; vacancies and missing seats may leave gaps.
           </p>
+          {!DEMO_BUILD && <AddressFinder />}
         </div>
         {states.length === 0 ? (
           <p className="text-ink-2">

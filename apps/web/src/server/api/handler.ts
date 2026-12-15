@@ -15,7 +15,7 @@ import { coerceQuery } from './query';
 import { requestIdFrom } from './request-id';
 
 /** Capabilities whose input is a document rather than a handful of scalars are POSTed as JSON. */
-const POST_CAPABILITIES: ReadonlySet<string> = new Set(['frameworks.evaluate']);
+const POST_CAPABILITIES: ReadonlySet<string> = new Set(['address.lookup', 'frameworks.evaluate']);
 
 export { MAX_BODY_BYTES } from './body';
 

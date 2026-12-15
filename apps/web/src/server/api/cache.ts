@@ -20,6 +20,10 @@ const TIMES: Record<Exclude<CacheClass, 'none'>, CacheTimes> = {
 
 /** Exhaustive over public capabilities (a test enforces it); anything unlisted is `no-store`. */
 export const CACHE_CLASS: Partial<Record<CapabilityName, CacheClass>> = {
+  'address.lookup': 'none',
+  'payments.list': 'data',
+  'committees.list': 'reference',
+  'directory.list': 'reference',
   'people.search': 'data',
   'people.get': 'data',
   'people.glance': 'data',

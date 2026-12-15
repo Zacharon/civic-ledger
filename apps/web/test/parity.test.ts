@@ -1,7 +1,7 @@
 import { HTTP_STATUS_BY_ERROR, publicCapabilities } from '@civic-ledger/core';
 import { refreshPersonCard } from '@civic-ledger/db';
 import { toolNameFor } from '@civic-ledger/mcp';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { plain, type Stack, seededStack, toolErrorBody } from './stack';
 
 /**
@@ -10,6 +10,9 @@ import { plain, type Stack, seededStack, toolErrorBody } from './stack';
  * and identical errors from the same seeded database.
  */
 const stack = seededStack();
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 type Cases = Record<string, Array<Record<string, unknown>>>;
 let cases: Cases;
@@ -39,6 +42,13 @@ beforeAll(async () => {
   if (!spec) throw new Error('Seed has no framework');
 
   cases = {
+    'address.lookup': [{ address: 'Seattle City Hall', consent: true }],
+    'payments.list': [{}, { source: 'HI', month: '2026-11', q: 'ActBlue' }],
+    'committees.list': [{ q: 'C00000059' }, { sort: 'independent', offset: 25 }],
+    'directory.list': [
+      { state: 'WA', kind: 'Candidate', offset: 25 },
+      { level: 'County', q: 'King' },
+    ],
     'people.search': [
       {},
       { q: 'a', chamber: 'senate', limit: 5, offset: 1 },
@@ -119,6 +129,8 @@ describe('read capabilities return equal payloads through dispatch, HTTP and MCP
   });
 
   it.each(jsonNames)('%s', async (name) => {
+    if (name === 'address.lookup')
+      vi.stubGlobal('fetch', async () => Response.json({ result: { addressMatches: [] } }));
     const { direct, http, mcp } = stack();
     for (const input of cases[name] ?? []) {
       const expected = plain(await direct(name, input));
@@ -222,6 +234,10 @@ describe('binary capabilities return the same file through dispatch, HTTP and MC
 
 const INVALID: Array<[string, Record<string, unknown>, 'invalid_input' | 'not_found']> = [
   ['people.search', { limt: 5 }, 'invalid_input'],
+  ['committees.list', { sort: 'bad' }, 'invalid_input'],
+  ['payments.list', { source: 'ZZ' }, 'invalid_input'],
+  ['address.lookup', { address: 'not sent', consent: false }, 'invalid_input'],
+  ['directory.list', { offset: -1 }, 'invalid_input'],
   ['people.search', { limit: 0 }, 'invalid_input'],
   ['people.search', { limit: 'many' }, 'invalid_input'],
   ['people.search', { chamber: 'lords' }, 'invalid_input'],

@@ -186,7 +186,8 @@ describe('cache policy', () => {
         expect(mediaCacheControl('a'.repeat(64), undefined), name).toMatch(/s-maxage/);
         continue;
       }
-      if (name === 'frameworks.evaluate') expect(control).toBe('no-store');
+      if (name === 'address.lookup' || name === 'frameworks.evaluate')
+        expect(control).toBe('no-store');
       else expect(control).toMatch(/^public, max-age=0, s-maxage=\d+, stale-while-revalidate=\d+$/);
     }
     expect(cacheControlFor('curated.validate')).toBe('no-store');
@@ -197,7 +198,7 @@ describe('cache policy', () => {
       publicCapabilities()
         .filter((c) => allowedMethodFor(c.name) === 'POST')
         .map((c) => c.name),
-    ).toEqual(['frameworks.evaluate']);
+    ).toEqual(['address.lookup', 'frameworks.evaluate']);
   });
 });
 

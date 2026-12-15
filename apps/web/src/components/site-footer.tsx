@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { DEMO_BUILD } from '@/lib/demo';
 import { formatDate } from '@/lib/format';
 import { read } from '@/server/capabilities';
 
@@ -19,6 +20,26 @@ export function SiteFooter() {
         </div>
         <nav aria-label="About the data">
           <ul className="md:space-y-2">
+            {!DEMO_BUILD && (
+              <li>
+                <Link
+                  className="link inline-flex min-h-11 items-center md:min-h-0"
+                  href="/committees"
+                >
+                  Federal PACs and parties
+                </Link>
+              </li>
+            )}
+            {!DEMO_BUILD && (
+              <li>
+                <Link
+                  className="link inline-flex min-h-11 items-center md:min-h-0"
+                  href="/directory"
+                >
+                  State and local records
+                </Link>
+              </li>
+            )}
             <li>
               <Link className="link inline-flex min-h-11 items-center md:min-h-0" href="/sources">
                 Sources and coverage

@@ -20,6 +20,14 @@ for public reads; it does not need to.
 
 ## Capabilities
 
+[Payment records and district lookup](PAYMENTS.md) expose `payments.list@1` (GET) and `address.lookup@1` (POST with explicit Census consent and no response caching). Both are public reads.
+
+The [federal committee browser](COMMITTEES.md) uses `committees.list@1` via `GET /api/v1/committees.list` and MCP `committees_list`.
+
+The [state and local directory](DIRECTORY.md) is a separate dated publication.
+`directory.list@1` is a public read at `GET /api/v1/directory.list` and MCP
+`directory_list`. The same records and filters power `/directory`.
+
 | Name@version | Class | Human control | Agent invocation |
 |---|---|---|---|
 | `people.search@1` | read | Search box, Explore filters | `GET /api/v1/people.search`, MCP `people_search` |

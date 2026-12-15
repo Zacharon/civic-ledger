@@ -17,7 +17,10 @@ describe('registry', () => {
   it('exposes only public reads to adapters (no write or operator capability)', () => {
     const exposed = publicCapabilities();
     expect(exposed.map((c) => c.name).sort()).toEqual([
+      'address.lookup',
       'chamber.composition',
+      'committees.list',
+      'directory.list',
       'districts.shape',
       'explainers.list',
       'explore.facets',
@@ -25,6 +28,7 @@ describe('registry', () => {
       'frameworks.evaluate',
       'frameworks.list',
       'money.summary',
+      'payments.list',
       'people.compare',
       'people.get',
       'people.glance',

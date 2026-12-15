@@ -3,9 +3,11 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { SeatChart } from '@/components/charts/seat-chart';
 import { MetricCell, metricValue } from '@/components/explore/cell';
+import { Capitol } from '@/components/home/capitol';
 import { MemberFinder } from '@/components/home/member-finder';
 import { PartyChip } from '@/components/party-chip';
 import { SourceList, SourceNotes } from '@/components/sources';
+import { DEMO_BUILD } from '@/lib/demo';
 import { columnById } from '@/lib/explore-columns';
 import { serializeExplore } from '@/lib/explore-params';
 import { formatDate, formatNumber, formatShare, seatLabel } from '@/lib/format';
@@ -59,54 +61,92 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="page-frame grid grid-cols-1 gap-12 pt-10 pb-16 md:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-16">
-        <div className="min-w-0 max-w-2xl">
-          <h1 className="page-title">The public record of Congress, in one table.</h1>
-          <p className="mt-5 max-w-xl text-lg text-ink-2">
-            Explore campaign money, roll-call votes and sourced statements for{' '}
-            <span
-              className="num"
-              data-facet="current"
-              data-value={JSON.stringify(facets.scopes.current)}
-            >
-              {formatNumber(facets.scopes.current)}
-            </span>{' '}
-            current members, with former members one click away. Each number links to its source;
-            coverage varies by section.
-          </p>
-
-          <search aria-label="Home member search" className="mt-8 block max-w-xl">
-            <form action="/explore">
-              <label htmlFor="home-search" className="text-sm font-semibold">
-                Find a member of Congress
-              </label>
-              <div className="mt-1.5 flex gap-2">
-                <div className="relative flex-1">
-                  <Search
-                    aria-hidden="true"
-                    strokeWidth={1.75}
-                    className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-3"
-                  />
-                  <input
-                    id="home-search"
-                    name="q"
-                    type="search"
-                    required
-                    maxLength={100}
-                    autoComplete="off"
-                    placeholder="Last or full name"
-                    className="field h-12 w-full pl-11 text-lg"
-                  />
+      <section className="front-cover">
+        <div className="page-frame cover-frame">
+          <div className="cover-copy">
+            <p className="kicker">U.S. public records</p>
+            <h1>
+              Who represents you<span>?</span>
+            </h1>
+            <p className="cover-description">
+              See how{' '}
+              <span
+                className="num"
+                data-facet="current"
+                data-value={JSON.stringify(facets.scopes.current)}
+              >
+                {formatNumber(facets.scopes.current)}
+              </span>{' '}
+              members of Congress voted and who funded their campaigns.
+            </p>
+            <search aria-label="Home member search" className="mt-6 block max-w-xl">
+              <form action="/explore">
+                <label htmlFor="home-search" className="text-sm font-semibold">
+                  Find a member of Congress
+                </label>
+                <div className="mt-1.5 flex gap-2">
+                  <div className="relative flex-1">
+                    <Search
+                      aria-hidden="true"
+                      strokeWidth={1.75}
+                      className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-3"
+                    />
+                    <input
+                      id="home-search"
+                      name="q"
+                      type="search"
+                      required
+                      maxLength={100}
+                      autoComplete="off"
+                      placeholder="Enter a name"
+                      className="field h-12 w-full pl-11 text-lg"
+                    />
+                  </div>
+                  <button type="submit" className="btn btn-primary h-12 px-5 text-base">
+                    Search
+                  </button>
                 </div>
-                <button type="submit" className="btn btn-primary h-12 px-5 text-base">
-                  Search
-                </button>
+              </form>
+            </search>
+            {!DEMO_BUILD && (
+              <div className="mt-4 flex gap-5 text-sm font-semibold">
+                <Link href="#member-finder-title" className="link">
+                  Find by address
+                </Link>
+                <Link href="/payments" className="link">
+                  Trace campaign payments
+                </Link>
               </div>
-            </form>
-          </search>
-
-          <div className="mt-10 max-w-xl">
-            <h2 className="text-sm font-semibold">Or start from a question</h2>
+            )}
+          </div>
+          <Capitol />
+        </div>
+      </section>
+      <nav className="record-nav" aria-label="Public records">
+        <div className="page-frame">
+          <Link href="/explore">
+            Congress <ArrowRight aria-hidden="true" />
+          </Link>
+          <Link href="/races">
+            Federal races <ArrowRight aria-hidden="true" />
+          </Link>
+          {!DEMO_BUILD && (
+            <>
+              <Link href="/committees">
+                PACs and parties <ArrowRight aria-hidden="true" />
+              </Link>
+              <Link href="/directory">
+                State and local <ArrowRight aria-hidden="true" />
+              </Link>
+            </>
+          )}
+        </div>
+      </nav>
+      <section className="page-frame grid grid-cols-1 gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-16">
+        <div className="min-w-0 max-w-2xl">
+          {' '}
+          <div className="max-w-xl">
+            <h2 className="section-title">Explore the record</h2>
             <ul className="mt-2 divide-y divide-rule border-y border-rule">
               {EXAMPLES.map((example) => (
                 <li key={example.href}>
@@ -129,8 +169,8 @@ export default async function HomePage() {
 
         <figure className="min-w-0 self-start border-t-2 border-ink">
           <figcaption className="flex items-baseline justify-between gap-4 border-b border-rule px-0 py-3 text-sm">
-            <span className="font-semibold">From the ledger</span>
-            <span className="text-ink-3">Default order: state, name</span>
+            <span className="font-semibold">Congress at a glance</span>
+            <span className="text-ink-3">By state, then name</span>
           </figcaption>
           <table className="w-full text-sm">
             <thead>

@@ -7,7 +7,7 @@ import {
 } from '@civic-ledger/core';
 import { runMigrations } from '@civic-ledger/db/migrate';
 import { seedDevData } from '@civic-ledger/db/seed';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createCapabilityHandler } from '../apps/web/src/server/api/handler';
 import { createLogger } from '../apps/web/src/server/api/logger';
 import { ORIGIN, POST_ONLY, plain, toQuery } from '../apps/web/test/stack';
@@ -60,6 +60,10 @@ beforeAll(async () => {
   if (!spec) throw new Error('Seed has no framework');
 
   cases = {
+    'address.lookup': [{ address: 'Seattle City Hall', consent: true }],
+    'payments.list': [{}, { source: 'HI', month: '2026-11', q: 'ActBlue' }],
+    'committees.list': [{}, { sort: 'independent', offset: 25 }],
+    'directory.list': [{ state: 'NY', level: 'City' }],
     'people.search': [
       {},
       { q: 'a', chamber: 'senate', limit: 5, offset: 1 },
@@ -131,11 +135,14 @@ interface MediaOutput {
 }
 
 describe('public capabilities on real Postgres', () => {
+  afterEach(() => vi.unstubAllGlobals());
   it('has representative inputs for every public capability', () => {
     expect(Object.keys(cases).sort()).toEqual([...names].sort());
   });
 
   it.each(names)('%s matches PGlite and answers 200 over /api/v1', async (name) => {
+    if (name === 'address.lookup')
+      vi.stubGlobal('fetch', async () => Response.json({ result: { addressMatches: [] } }));
     const handler = createCapabilityHandler({
       context: () => pgCtx,
       logger: createLogger({ level: 'silent' }),
