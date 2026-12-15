@@ -48,8 +48,14 @@ beforeAll(async () => {
       { source: 'HI', month: '2026-11', q: 'ActBlue' },
       { source: 'CO', q: '1732536' },
     ],
-    'committees.list': [{ q: 'C00000059' }, { sort: 'independent', offset: 25 }],
+    'committees.list': [
+      { q: 'C00000059' },
+      { sort: 'independent', offset: 25 },
+      { state: 'MO', sort: 'receipts' },
+    ],
     'directory.list': [
+      { kind: 'Election', state: 'NJ' },
+      { kind: 'Historical', state: 'AK' },
       { state: 'CO', kind: 'Filing', q: '20265052176' },
       { state: 'NV', place: 'Clark County' },
       { state: 'CO', place: 'Denver' },

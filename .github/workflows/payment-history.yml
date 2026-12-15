@@ -9,6 +9,47 @@ concurrency:
   group: payment-history
   cancel-in-progress: false
 jobs:
+  national:
+    if: vars.TABULIST_PAYMENT_HISTORY == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [rosters, fec, history, elections, newjersey]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Collect nationwide public editions
+        env:
+          SOURCE: ${{ matrix.source }}
+        run: |
+          set -euo pipefail
+          case "$SOURCE" in
+            rosters)
+              python3 -m pip install --user PyYAML==6.0.3
+              python3 -B scripts/finance/rosters.py review ;;
+            elections) python3 -B scripts/finance/elections.py review ;;
+            newjersey)
+              python3 -m pip install --user pypdf==7.1.1
+              python3 -B scripts/finance/newjersey.py review ;;
+            fec|history) python3 -B scripts/finance/national.py "$SOURCE" review ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: national-${{ matrix.source }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            review/rosters.json
+            review/history.json
+            review/committee-data.json
+            review/candidates.json
+            review/nj.json
+          if-no-files-found: error
+          retention-days: 90
   state-index:
     if: vars.TABULIST_PAYMENT_HISTORY == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest

@@ -19,9 +19,11 @@ export default async function Committees({
   if (DEMO_BUILD) notFound();
   const params = await searchParams;
   const q = typeof params.q === 'string' ? params.q.trim() : '';
+  const state = typeof params.state === 'string' ? params.state.trim() : '';
   const sort = typeof params.sort === 'string' ? params.sort : 'name';
   const offset = Number(params.offset ?? 0);
   const result = await readOrInvalid('committees.list', {
+    state: state || undefined,
     q,
     offset,
     ...Object.fromEntries([['sort', sort]]),
@@ -38,7 +40,8 @@ export default async function Committees({
   const { items, total, next, retrieved } = result.data;
   const active = metrics.find(([key]) => key === sort);
   const largest = active ? Number(items[0]?.[active[0]]) : 0;
-  const page = (n: number) => `/committees?${new URLSearchParams({ q, sort, offset: String(n) })}`;
+  const page = (n: number) =>
+    `/committees?${new URLSearchParams({ q, sort, state, offset: String(n) })}`;
   return (
     <section className="page-frame records-page py-6 sm:py-10">
       <div className="grid gap-5 pb-6 lg:grid-cols-[3fr_2fr] lg:items-end">
@@ -55,7 +58,8 @@ export default async function Committees({
           <strong>FEC summary · {retrieved}</strong>
           <p>
             Each committee reports through its own date. Rankings include only reported amounts.
-            Totals can include transfers between committees.
+            Totals can include transfers between committees. The state filter uses the committee’s
+            FEC mailing address. Spending may occur elsewhere.
           </p>
           <Link href="/directory" className="link">
             State and local records
@@ -67,9 +71,9 @@ export default async function Committees({
         </aside>
       </div>
       <form
-        key={`${q}-${sort}`}
+        key={`${q}-${sort}-${state}`}
         action="/committees"
-        className="grid gap-3 bg-accent-wash p-4 md:grid-cols-[2fr_1fr_auto] md:items-end"
+        className="grid gap-3 bg-accent-wash p-4 md:grid-cols-[2fr_1fr_1.2fr_auto] md:items-end"
       >
         <label className="font-semibold text-sm">
           Committee name or FEC ID
@@ -81,6 +85,21 @@ export default async function Committees({
             placeholder="Search committees"
             className="field mt-1 block h-11 w-full bg-surface text-base font-normal"
           />
+        </label>
+        <label className="font-semibold text-sm">
+          Mailing state
+          <select
+            name="state"
+            defaultValue={state}
+            className="field mt-1 block h-11 w-full bg-surface"
+          >
+            <option value="">All locations</option>
+            {result.data.states.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="font-semibold text-sm">
           Order by
@@ -149,6 +168,7 @@ export default async function Committees({
               <a href={r.url} className="text-sm underline underline-offset-4">
                 FEC · {r.id} ↗
               </a>
+              <span className="ml-3 text-sm">{r.state ?? 'Mailing state unavailable'}</span>
               <Link className="link ml-3 text-sm" href={`/payments?q=${r.id}`}>
                 View candidate contributions
               </Link>

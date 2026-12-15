@@ -25,7 +25,7 @@ describe('FEC committee summaries', () => {
       receipts: null,
       independent: null,
     });
-    expect(page.total).toBe(10525);
+    expect(page.total).toBe(10524);
     const next = await find({ sort: 'independent', offset: page.next });
     const rows = [...page.items, ...next.items];
     expect(new Set(rows.map((r) => r.id)).size).toBe(50);
@@ -33,8 +33,19 @@ describe('FEC committee summaries', () => {
     const amounts = rows.map((r) => Number(r.independent));
     expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
   });
+  it('locates committees by their mailing state and keeps ID filtering exact', async () => {
+    expect((await find({ q: 'C00000059', state: 'MO' })).total).toBe(1);
+    expect((await find({ q: 'C00000059', state: 'OH' })).total).toBe(0);
+    for (const state of 'AK AL AR AZ CA CO CT DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY'.split(
+      ' ',
+    )) {
+      const result = await find({ state, sort: 'receipts' });
+      expect(result.total).toBeGreaterThan(0);
+      expect(result.items.every((r) => r.state === state)).toBe(true);
+    }
+  });
   it('keeps the demo empty after loading public data', async () => {
-    expect((await find({})).total).toBe(13092);
+    expect((await find({})).total).toBe(13097);
     vi.stubEnv('NEXT_PUBLIC_CIVIC_LEDGER_DEMO', '1');
     try {
       expect((await find({})).total).toBe(0);

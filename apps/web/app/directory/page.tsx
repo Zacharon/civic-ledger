@@ -108,8 +108,12 @@ export default async function Directory({
         {(
           [
             ['state', 'State', states],
-            ['kind', 'Record', ['Officeholder', 'Candidate', 'Committee', 'Filing']],
-            ['year', 'Filing year', ['2026', '2025']],
+            [
+              'kind',
+              'Record',
+              ['Officeholder', 'Candidate', 'Committee', 'Filing', 'Election', 'Historical'],
+            ],
+            ['year', 'Year or cycle', ['2026', '2025', '2024', '2022']],
             [
               'level',
               'Government',
@@ -155,6 +159,50 @@ export default async function Directory({
           </span>
         </label>
       </form>
+      <div className="mt-4 border-l-2 border-accent pl-4 text-sm leading-relaxed">
+        <p>
+          <Link
+            className="link"
+            href={`/directory?kind=Election&state=${query.get('state') ?? ''}`}
+          >
+            State candidates
+          </Link>{' '}
+          · 2026 except New Jersey (2025). A listing does not establish victory or campaign income.
+        </p>
+        <p>
+          Names and contests adapted from{' '}
+          <a className="link" href="https://www.callthemap.com/results">
+            Call the Map
+          </a>{' '}
+          (
+          <a className="link" href="https://creativecommons.org/licenses/by/4.0/">
+            CC BY 4.0
+          </a>
+          ) and{' '}
+          <a className="link" href="https://civicapi.org">
+            civicAPI
+          </a>
+          , with official lists from Vermont and New Jersey.
+        </p>
+        <p>
+          <Link
+            className="link"
+            href={`/directory?kind=Historical&state=${query.get('state') ?? ''}`}
+          >
+            Historical legislative candidates
+          </Link>{' '}
+          · 2022 or 2024 cycle from Adam Bonica’s{' '}
+          <a className="link" href="https://data.stanford.edu/dime">
+            DIME 4.0, Stanford University Libraries
+          </a>
+          .
+        </p>
+        {query.has('state') && (
+          <Link className="link" href={`/committees?state=${query.get('state')}`}>
+            Federal committees with a {query.get('state')} mailing address
+          </Link>
+        )}
+      </div>
       {result.data.filingPortals.length > 0 && (
         <details className="border-b border-rule py-4 text-sm" open={query.has('state')}>
           <summary className="font-semibold cursor-pointer text-accent">
@@ -246,11 +294,13 @@ export default async function Directory({
                   ? `WA disclosure · ${r.id}`
                   : r.source === 'king'
                     ? 'King County Council'
-                    : r.kind === 'Filing'
-                      ? `${/\.(zip|xlsx|txt|csv)$/i.test(r.url) ? 'Download source file' : 'Publisher'} · ${r.retrieved}`
-                      : r.retrieved
-                        ? `Official roster · ${r.retrieved}`
-                        : 'Open States'}{' '}
+                    : r.kind === 'Historical' || r.kind === 'Election'
+                      ? `Candidate source · ${r.retrieved}`
+                      : r.kind === 'Filing'
+                        ? `${/\.(zip|xlsx|txt|csv)$/i.test(r.url) ? 'Download source file' : 'Publisher'} · ${r.retrieved}`
+                        : r.retrieved
+                          ? `Official roster · ${r.retrieved}`
+                          : 'Open States'}{' '}
                 ↗
               </a>
             </div>
@@ -273,7 +323,11 @@ export default async function Directory({
               </p>
               {r.status && <p className="mt-1 text-sm text-ink-2">{r.status}</p>}
             </div>
-            {r.kind === 'Filing' ? (
+            {r.kind === 'Election' || r.kind === 'Historical' ? (
+              <p className="text-sm">
+                {r.kind === 'Historical' ? 'Historical cycle' : 'Election listing'} · {r.year}
+              </p>
+            ) : r.kind === 'Filing' ? (
               <div className="text-sm wrap-anywhere">
                 {r.publisherId && <>Source ID · {r.publisherId}</>}
                 {r.state === 'CO' && (

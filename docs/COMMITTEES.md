@@ -1,7 +1,7 @@
 # Federal committee records
 
 The [FEC PAC and party summary](https://www.fec.gov/files/bulk-downloads/2026/webk26.zip)
-retrieved December 14, 2026 contains 13,092 committee IDs for the 2025–26 cycle.
+retrieved December 15, 2026 contains 13,097 committee IDs for the 2025–26 cycle.
 It is a separate edition from state reports and candidate records. Do not add their totals.
 This is a summary of committee finances. Identifying individual payees requires transaction data.
 
@@ -9,7 +9,7 @@ The [FEC dictionary](https://www.fec.gov/campaign-finance-data/pac-and-party-sum
 defines receipts (6), disbursements (13), cash at period close (20), contributions to other
 committees (23), independent expenditures (24) and coverage end (27). Each row links to
 the committee using its FEC ID and cycle. The source may revise figures later.
-2,556 rows lack coverage dates and 11 carry future dates. Both remain searchable
+2,560 rows lack coverage dates and 13 carry future dates. Both remain searchable
 with null amounts. Reported zero is preserved. Through dates vary across committees.
 
 ## Using the directory
@@ -23,11 +23,9 @@ Each page scales its bars to its largest positive value. Compare exact amounts a
 
 ## Rebuild and verify
 
-Extract webk26.txt from the FEC archive under ignored data/raw/fec-summary.
-Run `node scripts/fec-committees.mjs data/raw/fec-summary/webk26.txt YYYY-MM-DD`
-with the actual retrieval date. Review source counts and dates, update scope notes and
-tests, then run `pnpm check`. The generated edition records the SHA-256 of the input.
-This refresh is manual. No browser download of the entire file is required.
+The weekly collector runs `python -B scripts/finance/national.py fec data/raw/national/review` with a fresh destination. It joins the [committee master](https://www.fec.gov/campaign-finance-data/committee-master-file-description/) and summary by FEC committee ID, retaining just the mailing state from the master. The state indicates a mailing address. It cannot establish where money was spent or which state agency has jurisdiction. All 50 states have entries reporting receipts. The unfiltered list includes 191 rows without usable state codes, including 188 unmatched IDs. The edition records both source hashes.
+
+To review a state use `/committees?state=MO` or `/api/v1/committees.list?state=MO`. Compare the artifact to the previous edition before replacing `packages/core/src/capabilities/committee-data.json`. Update counts, dates and tests before running `pnpm check`.
 
 Gates 1–3 use one public read and one edition across web, HTTP and MCP.
 See the committee tests and adapter parity tests. Gate 4 uses a labelled GET form,
