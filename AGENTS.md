@@ -1,6 +1,8 @@
-# Civic Ledger agent instructions
+# Tabulist agent instructions
 
 `CLAUDE.md` imports this file (`@AGENTS.md`); edit only `AGENTS.md`.
+
+The product is **Tabulist** (D4, 2026-12-14); "Civic Ledger" was the codename. The GitHub repository is `Zacharon/tabulist` (renamed 2026-12-14). Use Tabulist in user-facing copy and docs. Do not rename local folders, package names (`@civic-ledger/*`), database identifiers, Render service names or other infrastructure identifiers without asking the owner first.
 
 - Read `docs/ARCHITECTURE.md` and `docs/CAPABILITIES.md` before changing code. They are the contract.
 - Read `docs/DESIGN.md` before any visual or UI change in `apps/web`; it is the design system of record.

@@ -102,7 +102,7 @@ resources, or hold the secrets.
    an agent which commit to deploy). Render deploys a branch, so `main` must contain
    `render.dev.yaml`.
 2. **Create the Blueprint.** Render dashboard → New → Blueprint → connect
-   `Zacharon/civic-ledger`, branch `main`, **Blueprint path `render.dev.yaml`**.
+   `Zacharon/tabulist`, branch `main`, **Blueprint path `render.dev.yaml`**.
    Review the two resources and their plans. Render asks for the three `sync: false`
    values now, and only now:
    - `SITE_ACCESS_USER` and `SITE_ACCESS_PASSWORD`: enter the real values.
@@ -182,7 +182,7 @@ The monitor drafts incident issues; it never sends anything on its own
    monitor again, and confirm a downtime draft appears. Resume the service.
 3. Deliver that one draft yourself after reading it. Add "DEV alert test" to its
    title first, so it is not mistaken for a production incident:
-   `gh api --method POST repos/Zacharon/civic-ledger/issues --input <draft>.json`
+   `gh api --method POST repos/Zacharon/tabulist/issues --input <draft>.json`
    (create the `civic-ops` label first). Confirm the GitHub notification reached
    your email or phone, then close the issue.
 4. Optional but recommended: point a free external uptime checker at

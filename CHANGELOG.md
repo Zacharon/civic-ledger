@@ -69,6 +69,8 @@ tagged; the first tag waits for the production-readiness gate and owner approval
   Blueprint does, instead of `/api/health`, whose rate-limit bucket outside traffic shares.
 - The Postgres e2e fixture keeps the web process handle until the process has exited, and
   `close()` runs every cleanup step and then reports each failure instead of swallowing them.
+- The GitHub repository is now `Zacharon/tabulist` (owner, 2026-12-14); README links, the
+  Render dev runbook and D4 point at the new name. The old URL redirects.
 - Product name is now Tabulist (D4). Page titles, header and footer wordmark, error page,
   OpenAPI title, MCP instructions, private-site realm, methodology source names, the curated
   source name and the dev seed map publisher say Tabulist. Repository, package, database and

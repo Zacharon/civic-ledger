@@ -2,7 +2,7 @@
 
 Tabulist is a non-partisan record of U.S. members of Congress and federal candidates. It puts campaign money, roll-call votes and voting-record positions in one sortable table, and links every number to the public record it came from. The same data is available to people in a web app and to programs through a JSON API and an MCP server. Attributed third-party scores, promises and platforms have a place in the table but no records yet (see below).
 
-The repository, package names (`@civic-ledger/*`) and database identifiers keep the earlier name, Civic Ledger ([docs/DECISIONS.md](docs/DECISIONS.md) D4).
+The repository is `Zacharon/tabulist` (renamed 2026-12-14). Package names (`@civic-ledger/*`) and database identifiers keep the codename, Civic Ledger ([docs/DECISIONS.md](docs/DECISIONS.md) D4).
 
 ## Live site
 
@@ -104,14 +104,14 @@ pnpm test:pg     # Postgres suite (vitest.pg.config.ts)
 pnpm check       # lint + typecheck + test + build
 ```
 
-Playwright configuration is in `apps/web/playwright.config.ts`. That suite includes accessibility and keyboard specs (`apps/web/e2e/a11y.spec.ts`, `apps/web/e2e/keyboard.spec.ts`) and a narrow-phone comparison case described in [PR #30](https://github.com/Zacharon/civic-ledger/pull/30) (four members at 320px width; Remove links keep a 44px minimum target height).
+Playwright configuration is in `apps/web/playwright.config.ts`. That suite includes accessibility and keyboard specs (`apps/web/e2e/a11y.spec.ts`, `apps/web/e2e/keyboard.spec.ts`) and a narrow-phone comparison case described in [PR #30](https://github.com/Zacharon/tabulist/pull/30) (four members at 320px width; Remove links keep a 44px minimum target height).
 
 The Postgres suite checks, among other things, that a read-only role can select from core tables and views and cannot insert, update, delete, truncate, or change schema (SQLSTATE `42501`), and that migrations can be applied twice without adding extra migration rows. See `test-pg/roles.pgtest.ts` and `test-pg/migrations.pgtest.ts`.
 
 Examples of failures that were written up, fixed, and covered by tests:
 
-- Vote attribution used the wrong chamber's term; same-chamber rules and a bounded window were added in [PR #23](https://github.com/Zacharon/civic-ledger/pull/23), with unit tests and migration drift checks. Before merge, the PR recorded `vitest 827/827` and `test:pg 91/91` on November 18, 2026.
-- Comparison controls overflowed on a 320px phone; fixed and covered in [PR #30](https://github.com/Zacharon/civic-ledger/pull/30).
+- Vote attribution used the wrong chamber's term; same-chamber rules and a bounded window were added in [PR #23](https://github.com/Zacharon/tabulist/pull/23), with unit tests and migration drift checks. Before merge, the PR recorded `vitest 827/827` and `test:pg 91/91` on November 18, 2026.
+- Comparison controls overflowed on a 320px phone; fixed and covered in [PR #30](https://github.com/Zacharon/tabulist/pull/30).
 
 <!-- public-floorplan:start -->
 ## Explore the architecture
