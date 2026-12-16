@@ -6,10 +6,12 @@ import io
 import json
 import re
 import tempfile
+import time
 import zipfile
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 
@@ -104,15 +106,25 @@ def records(state, source, data):
         yield dict(source=source, row=index, **item)
 
 
-def download(url):
-    with urlopen(url, timeout=120) as response:
-        size = int(response.headers["Content-Length"])
-        if response.status != 200 or response.url != url or not 0 < size <= LIMIT:
-            raise ValueError("Unexpected source response")
-        data = response.read(size + 1)
-        if len(data) != size:
-            raise ValueError("Incomplete download")
-        return data
+def download(url, attempts=3, opener=urlopen, pause=time.sleep):
+    """Fetch one archive. Connection failures, timeouts, 429 and 5xx are retried up to
+    `attempts` times with backoff; any other HTTP error, or a response that fails the size
+    checks, fails at once."""
+    for attempt in range(attempts):
+        try:
+            with opener(url, timeout=120) as response:
+                size = int(response.headers["Content-Length"])
+                if response.status != 200 or response.url != url or not 0 < size <= LIMIT:
+                    raise ValueError("Unexpected source response")
+                data = response.read(size + 1)
+                if len(data) != size:
+                    raise ValueError("Incomplete download")
+                return data
+        except (URLError, TimeoutError) as error:
+            permanent = isinstance(error, HTTPError) and error.code < 500 and error.code != 429
+            if permanent or attempt == attempts - 1:
+                raise
+            pause(5 * 2 ** attempt)
 
 
 def collect(state, target, fetch=download):

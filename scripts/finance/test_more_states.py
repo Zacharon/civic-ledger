@@ -52,3 +52,57 @@ class StateTransactions(unittest.TestCase):
             PaymentDate="2026-03-03", FiledDate="2026-03-05", LoanDate="2025-09-09",
             Amended="N", Amendment="Y", AmendedRecordID="3"))
         self.assertEqual((row["amountCents"], row["day"], row["amendment"]), (2000, "2026-03-03", True))
+
+
+class DownloadRetryTest(unittest.TestCase):
+    URL = "https://example.gov/file.zip"
+
+    class Response:
+        status = 200
+        url = "https://example.gov/file.zip"
+        headers = {"Content-Length": "3"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, size):
+            return b"abc"
+
+    def test_retries_a_timeout_then_succeeds(self):
+        calls, pauses = [], []
+
+        def opener(url, timeout):
+            calls.append(url)
+            if len(calls) == 1:
+                raise TimeoutError("timed out")
+            return self.Response()
+
+        data = finance.download(self.URL, opener=opener, pause=pauses.append)
+        self.assertEqual(data, b"abc")
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(pauses, [5])
+
+    def test_gives_up_after_three_attempts(self):
+        calls = []
+
+        def opener(url, timeout):
+            calls.append(url)
+            raise TimeoutError("timed out")
+
+        with self.assertRaises(TimeoutError):
+            finance.download(self.URL, opener=opener, pause=lambda _: None)
+        self.assertEqual(len(calls), 3)
+
+    def test_does_not_retry_a_client_error(self):
+        calls = []
+
+        def opener(url, timeout):
+            calls.append(url)
+            raise finance.HTTPError(url, 404, "Not Found", {}, None)
+
+        with self.assertRaises(finance.HTTPError):
+            finance.download(self.URL, opener=opener, pause=lambda _: None)
+        self.assertEqual(len(calls), 1)
