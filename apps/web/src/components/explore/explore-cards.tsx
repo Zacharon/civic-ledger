@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PartyChip } from '@/components/party-chip';
+import { PortraitThumb } from '@/components/portrait-thumb';
 import { profileHref } from '@/lib/compare-list';
 import type { ColumnDef, ExploreRow } from '@/lib/explore-columns';
 import { chamberLabel, formerLabel, seatLabel } from '@/lib/format';
@@ -27,24 +28,29 @@ export function ExploreCards({
     <ol className="divide-y divide-rule border-y border-rule">
       {rows.map((row) => (
         <li key={row.slug} className="py-3">
-          <div className="flex items-center justify-between gap-3">
-            <Link
-              href={profileHref(row.slug, compare)}
-              className="link-quiet inline-flex min-h-11 min-w-0 items-center font-serif text-lg font-medium leading-snug"
-            >
-              {row.fullName}
-            </Link>
-            <PartyChip party={row.party} />
+          <div className="flex items-start gap-3">
+            <PortraitThumb url={row.portraitUrl} size="md" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-3">
+                <Link
+                  href={profileHref(row.slug, compare)}
+                  className="link-quiet inline-flex min-h-11 min-w-0 items-center font-serif text-lg font-medium leading-snug"
+                >
+                  {row.fullName}
+                </Link>
+                <PartyChip party={row.party} />
+              </div>
+              <p className="text-sm text-ink-2">
+                {[
+                  chamberLabel(row.chamber),
+                  seatLabel(row.chamber, row.state, row.district),
+                  formerLabel(row, 'Former'),
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || 'Seat unknown'}
+              </p>
+            </div>
           </div>
-          <p className="text-sm text-ink-2">
-            {[
-              chamberLabel(row.chamber),
-              seatLabel(row.chamber, row.state, row.district),
-              formerLabel(row, 'Former'),
-            ]
-              .filter(Boolean)
-              .join(' · ') || 'Seat unknown'}
-          </p>
           {columns.length > 0 ? (
             <dl className="xc mt-3 grid grid-cols-6 gap-x-3 gap-y-3 text-sm">
               {columns.map((c) => (

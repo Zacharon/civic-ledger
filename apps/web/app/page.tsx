@@ -6,6 +6,7 @@ import { MetricCell, metricValue } from '@/components/explore/cell';
 import { Capitol } from '@/components/home/capitol';
 import { MemberFinder } from '@/components/home/member-finder';
 import { PartyChip } from '@/components/party-chip';
+import { PortraitThumb } from '@/components/portrait-thumb';
 import { SourceList, SourceNotes } from '@/components/sources';
 import { DEMO_BUILD } from '@/lib/demo';
 import { columnById } from '@/lib/explore-columns';
@@ -196,12 +197,17 @@ export default async function HomePage() {
                     scope="row"
                     className="py-3 pr-2 pl-0 text-left font-medium sm:px-4 sm:first:pl-0"
                   >
-                    <Link href={`/people/${row.slug}`} className="link-quiet">
-                      {row.fullName}
-                    </Link>
-                    <span className="mt-1 flex items-center gap-2 text-xs font-normal text-ink-3">
-                      <PartyChip party={row.party} />
-                      {seatLabel(row.chamber, row.state, row.district)}
+                    <span className="flex items-center gap-3">
+                      <PortraitThumb url={row.portraitUrl} />
+                      <span className="min-w-0">
+                        <Link href={`/people/${row.slug}`} className="link-quiet">
+                          {row.fullName}
+                        </Link>
+                        <span className="mt-1 flex items-center gap-2 text-xs font-normal text-ink-3">
+                          <PartyChip party={row.party} />
+                          {seatLabel(row.chamber, row.state, row.district)}
+                        </span>
+                      </span>
                     </span>
                   </th>
                   {preview.map((c, i) => (
