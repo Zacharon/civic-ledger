@@ -34,6 +34,7 @@ export function ExploreCards({
               <div className="flex items-center justify-between gap-3">
                 <Link
                   href={profileHref(row.slug, compare)}
+                  data-member-name
                   className="link-quiet inline-flex min-h-11 min-w-0 items-center font-serif text-lg font-medium leading-snug"
                 >
                   {row.fullName}

@@ -304,14 +304,14 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
             <p className="mt-1 text-sm text-ink-2">
               Official records for this member, and the sources behind the header.
             </p>
+            <MemberDistrictMap slug={slug} />
             {/* Folded below 1024px, where this panel sits between the header and the section links. */}
             <input id="evidence-fold" type="checkbox" className="evidence-fold-toggle sr-only" />
             <label htmlFor="evidence-fold" className="fold-label evidence-fold-label mt-4">
-              Show the map, record links and sources
+              Show record links and sources
               <ChevronDown aria-hidden="true" strokeWidth={1.75} className="fold-chevron size-4" />
             </label>
             <div className="evidence-fold-body">
-              <MemberDistrictMap slug={slug} />
               {identifiers.length > 0 ? (
                 <ol className="mt-4 border-t border-rule">
                   {identifiers.map((id, i) => {
