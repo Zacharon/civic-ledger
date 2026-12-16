@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { BUNDLED_DATA } from './src/lib/demo';
 import { REQUEST_ID_HEADER } from './src/server/api/request-id';
 import { apiGuard } from './src/server/api/runtime';
+import { CDN_CACHE_HEADER, cdnCacheValue } from './src/server/cdn-cache';
 import {
   checkSiteAccess,
   loadSiteAccessConfig,
@@ -39,6 +40,12 @@ export async function proxy(request: NextRequest): Promise<Response> {
       BUNDLED_DATA === 'demo' ? 'fictional-demo' : 'public-snapshot',
     );
     response.headers.set('x-robots-tag', NOINDEX_VALUE);
+    // Let Vercel's CDN answer repeat page loads for the frozen snapshot (src/server/cdn-cache.ts).
+    const cdnCache = cdnCacheValue(
+      { method: request.method, pathname: request.nextUrl.pathname, headers: request.headers },
+      { bundledData: BUNDLED_DATA, privateSite: siteAccess.mode !== 'public' },
+    );
+    if (cdnCache !== null) response.headers.set(CDN_CACHE_HEADER, cdnCache);
   }
   return response;
 }

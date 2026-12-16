@@ -11,10 +11,12 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { cache } from 'react';
+import { BUNDLED_DATA } from '../lib/demo';
 import { requestIdFrom } from './api/request-id';
 import { apiLogger } from './api/runtime';
 import { webContext } from './db';
 import { createReadBudget, observedRead, readTimeoutMs } from './observed-read';
+import { processReadMemo } from './read-memo';
 
 /**
  * The web UI's only path to data: core capabilities through the registry.
@@ -33,10 +35,13 @@ const cachedRead = cache(async (name: CapabilityName, inputJson: string) => {
     throw new CapabilityError('not_found', `Capability "${name}" is not public`);
   }
   const requestId = requestIdFrom(new Headers(await headers()));
+  const run = async () => dispatch(name, JSON.parse(inputJson), await webContext());
+  // Bundled-data builds reuse results across requests (read-memo.ts); live builds never do.
+  const memo = processReadMemo(BUNDLED_DATA);
   return observedRead(
     name,
     requestId,
-    async () => dispatch(name, JSON.parse(inputJson), await webContext()),
+    memo ? () => memo.run(`${name}\0${inputJson}`, run) : run,
     apiLogger(),
     readTimeoutMs(),
     requestReadBudget(),
