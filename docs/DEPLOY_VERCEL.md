@@ -34,7 +34,16 @@ Both builds:
 - **Stay out of search indexes.** `robots: noindex` in page metadata and
   `x-robots-tag: noindex, nofollow, noarchive` on responses. For the snapshot this holds until it
   has its own domain (D4: tabulist.org is not bought yet); then remove it in `layout.tsx` and
-  `proxy.ts`.
+  `proxy.ts`. `/robots.txt` (`app/robots.ts`) also asks every crawler to stay off the site:
+  `noindex` alone kept pages out of results but crawlers still fetched them, and each fetch was a
+  full server render (December 2026: 158% of the Hobby plan's 4 hours of Active CPU).
+- **Reuse reads and pages.** Pages render per request, so a bundled-data build keeps each
+  capability result in memory for the life of the server process (`src/server/read-memo.ts`,
+  500 entries, keyed by capability, input and UTC date; a failed read is not kept) and lets
+  Vercel's CDN reuse a full page load for an hour (`Vercel-CDN-Cache-Control` from
+  `src/server/cdn-cache.ts`; not `/api/*`, portraits, client-navigation requests or private
+  sites). A new deployment starts with an empty memo and CDN cache. Builds on a live database
+  are unchanged.
 
 ## What the snapshot build does
 
@@ -122,6 +131,8 @@ A push to `main` deploys to production. After a deploy, check:
 3. `/api/v1/explore.table` returns rows and the `x-civic-ledger-data` header.
 4. A long-serving member's page (for example `/people/nancy-pelosi-p000197`) shows the official
    portrait, and its portrait URL returns `image/jpeg`.
+5. `/robots.txt` says `Disallow: /`, and a second load of the same page answers with
+   `x-vercel-cache: HIT`. Vercel's Usage page should show Active CPU flat between deploys.
 
 To go back to the fictional demo, change the build command in `apps/web/vercel.json` to
 `pnpm --workspace-root run demo:build`. To undo a bad deploy, use Vercel's instant rollback to
