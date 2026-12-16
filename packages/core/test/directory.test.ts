@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { directoryPhoto, directoryPhotoSource } from '../src/capabilities/directory-photos';
 import { dispatch } from '../src/dispatch';
 import { useSeededDb } from './helpers';
 
@@ -115,5 +116,30 @@ describe('directory.list • December public edition', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+  it('credits a Wikipedia photo on a state officeholder and on no other row', async () => {
+    const person = '00240593-7a31-4725-8c31-c723115732bb';
+    const source = directoryPhotoSource(person);
+    expect(source?.thumb).toBe(
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Leon_Lillie.jpg/250px-Leon_Lillie.jpg',
+    );
+    const rows = (await find({ q: 'Leon Lillie', state: 'MN', kind: 'Officeholder' })).items;
+    const row = rows.find((r) => r.id.startsWith(`ocd-person/${person}#`));
+    expect(row?.photo).toMatchObject({
+      url: `/directory/photo/${person}?v=${source?.key}`,
+      article: 'https://en.wikipedia.org/wiki/Leon_Lillie',
+      file: 'https://commons.wikimedia.org/wiki/File:Leon_Lillie.jpg',
+      licence: 'CC BY 2.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/2.0',
+      credit: 'Office of Governor Mark Dayton & Lt. Governor Tina Smith',
+      retrieved: '2026-12-16',
+    });
+    expect(source?.key).toMatch(/^[0-9a-f]{12}$/);
+    const filings = await find({ kind: 'Candidate', state: 'WA' });
+    expect(filings.items.length).toBeGreaterThan(0);
+    expect(filings.items.every((r) => r.photo === null)).toBe(true);
+    expect(directoryPhoto('ocd-person/not-a-uuid#0')).toBeNull();
+    expect(directoryPhotoSource('../etc/passwd')).toBeNull();
+    expect(directoryPhotoSource('00000000-0000-0000-0000-000000000000')).toBeNull();
   });
 });

@@ -17,6 +17,12 @@ tagged; the first tag waits for the production-readiness gate and owner approval
   it, a "Jump to" list ends the header on wide screens, and the Source records panel folds below
   1024px so the section links follow the header. "State and local" joins the main navigation,
   which takes its own masthead row from 1024px.
+- State officeholder photos in the state and local directory: a freely licensed Wikipedia lead
+  photo for 3,324 officeholders, matched through the article their Open States record links, with
+  the author, licence and file page beside it (`directory.list` `photo`). Photos are served from
+  the site, so readers' browsers do not contact Wikimedia. `scripts/finance/wiki_photos.py`
+  collects a reviewed edition ([docs/wiki-photos.md](docs/wiki-photos.md)).
+- The state and local directory opens on a list of states; choosing one lists its officials.
 - Public snapshot build (D6, A101): `pnpm snapshot:build` loads every source with
   `pnpm ingest all` at build time, refuses to publish a failed or implausibly small load, packs
   the database as one 75.6 MiB archive (`apps/web/bundle-db.tar.gz` plus a checksummed

@@ -111,6 +111,33 @@ collection: "Official portrait · public domain · via unitedstates/images".
 * Not guaranteed by the source: the file for a person can change (a better photo, a new term); the
   stored `sha256` and the cache-busting key change with it.
 
+## 6c. Wikipedia lead photos of state officeholders - public domain, CC0, CC BY, CC BY-SA
+
+Added 2026-12-16 (owner request) for the state and local directory; collection and review steps
+are in [wiki-photos.md](wiki-photos.md). The match never uses names: the Open States person file
+lists its own English Wikipedia article in `links` or `sources` (7,543 of 8,157 files at revision
+`c065715eda294ead4daf78fafc553f6ac7400dac`), and a person is matched only when exactly one distinct
+article is listed. Wikidata's Open States ID property (P11341) was checked and is not usable: 5 items
+on 2026-12-16.
+
+* Lead image: `https://en.wikipedia.org/w/api.php` `action=query&prop=pageimages&pilicense=free`,
+  50 titles a request, following redirects and normalized titles.
+* Licence and credit: `prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=240` on the file.
+  Kept only when `LicenseShortName` is public domain, CC0, CC BY or CC BY-SA, `NonFree` is not
+  set, `Restrictions` is empty, the file is a JPEG or PNG, and an author or credit is stated when
+  `AttributionRequired` is true. "Copyrighted free use" (145 files) and owner-dedicated
+  public domain marks (49) are left out. Short names written with hyphens (`CC-BY-SA-4.0`, 5 files)
+  are also left out; that is cautious, not a licence finding.
+* Thumbnail: on 2026-12-16 the API returned `thumb.wikimedia.org` URLs with `utm_*` tracking
+  parameters (250 px for a 240 px request). Both `thumb.` and `upload.wikimedia.org` hosts are
+  accepted and the query string is dropped; the bytes are the same.
+* Requests: one at a time, 1.5 seconds apart, `Retry-After` honoured, with the generic User-Agent
+  "Tabulist public photo collector" (no personal contact details). Each
+  photo is shown with its author or credit, licence and file page, as CC BY and BY-SA require. The
+  site serves the thumbnail unchanged.
+* Coverage (2026-12-16): 3,324 of the 6,910 matched people have a photo (48%). Most of the rest have
+  no free lead image on their article.
+
 ## 7. Status
 
 ProPublica Congress API: "no longer available". OpenSecrets API: discontinued 2025-04-15. OpenSecrets bulk: registration + approval, educational-use ToS, commercial republishing generally a fee.
