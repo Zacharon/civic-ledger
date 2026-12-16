@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { BUNDLED_DATA } from './src/lib/demo';
 import { REQUEST_ID_HEADER } from './src/server/api/request-id';
-import { CDN_CACHE_HEADER, cdnCacheValue } from './src/server/cdn-cache';
 import { apiGuard } from './src/server/api/runtime';
+import { CDN_CACHE_HEADER, cdnCacheValue } from './src/server/cdn-cache';
 import {
   checkSiteAccess,
   loadSiteAccessConfig,
