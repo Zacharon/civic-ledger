@@ -2,13 +2,43 @@ name: Review campaign payment history
 on:
   workflow_dispatch:
   schedule:
-    - cron: '43 8 * * 2'
+    - cron: '43 17 * * 2'
 permissions:
   contents: read
 concurrency:
   group: payment-history
   cancel-in-progress: false
 jobs:
+  disclosures:
+    if: vars.TABULIST_PAYMENT_HISTORY == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        feed: [LA, OAK, NYC, SF, HI, HI-PAC, WA, WA-summary, CT, NE, CO]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate collectors and retrieve public records
+        env:
+          FEED: ${{ matrix.feed }}
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s scripts/finance
+          case "$FEED" in
+            WA-summary) python3 -B scripts/finance/jurisdictions.py review ;;
+            CT|NE|CO) python3 -B scripts/finance/more_states.py "$FEED" review ;;
+            *) python3 -B scripts/finance/cities.py "$FEED" review ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: disclosures-${{ matrix.feed }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: review/
+          if-no-files-found: error
+          retention-days: 90
   national:
     if: vars.TABULIST_PAYMENT_HISTORY == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
