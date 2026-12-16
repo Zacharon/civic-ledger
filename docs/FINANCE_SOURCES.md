@@ -34,7 +34,7 @@ Start with the office, election year and committee name. Use the publisher's reg
 
 ## Automated collection and review
 
-The Payment History workflow runs independent jobs for all 16 states on Tuesdays at 08:43 UTC when enabled and on manual dispatch. A failed state leaves the previous publication intact. Each successful job saves a compressed JSON edition for 90 days, with a SHA-256 of sorted normalized rows, a retrieval date and the requested year. Colorado also saves an expenditure file. The first edition uses 2026 election files and current registries. Verify new year URLs and schemas before changing the election edition. California, Florida, Massachusetts and Texas use current registers. Other jobs keep refreshing 2026 until reviewed.
+The Payment History workflow runs independent jobs for all 16 states on Tuesdays at 17:43 UTC when enabled and on manual dispatch. A failed state leaves the previous publication intact. Each successful job saves a compressed JSON edition for 90 days, with a SHA-256 of sorted normalized rows, a retrieval date and the requested year. Colorado also saves an expenditure file. The first edition uses 2026 election files and current registries. Verify new year URLs and schemas before changing the election edition. California, Florida, Massachusetts and Texas use current registers. Other jobs keep refreshing 2026 until reviewed.
 
 Run `python -B scripts/finance/import_states.py CO data/raw/review-new` with a fresh directory, substituting any state code above. After reviewing row counts, source links, identifiers and contact-field exclusions, place approved state files in one folder. Include the matching Colorado expenditure file when updating CO. Run `python -B scripts/finance/review.py data/raw/review-new packages/core/src/capabilities/filing-editions.json`. It retains other states. Run `pnpm check` and review the change before publication. Scheduled collection never writes to the live database or automatically commits or deploys.
 
@@ -43,3 +43,17 @@ Run `python -B scripts/finance/import_states.py CO data/raw/review-new` with a f
 OSINT Forge’s Source Discovery Engine extracted agency links from the [FEC directory of state election offices](https://www.fec.gov/introduction-campaign-finance/how-to-research-public-records/state-election-offices/). Its proposals include navigation links. Each filing portal above was checked separately against the publisher’s page or indexed content. No Forge connector was enabled.
 
 Direct page requests succeeded for 12 states. Arizona returned a browser challenge and Ohio returned a maintenance page. Texas and Wisconsin did not complete a direct request. Those four entries rely on agency content available through web search. A successful page request establishes access to the landing page only. No test of full archive availability, completeness, reuse permissions or API credentials was performed.
+
+## State and local transactions
+
+The Tuesday run starts at 17:43 UTC to avoid the San Francisco rebuild. Each new source runs independently. Successful jobs write dated JSON review artifacts for 90 days. These files are separate from the public directory. An absent artifact means the job needs checking. It does not imply zero activity.
+
+- [City records](cities.md) cover Los Angeles, Oakland, New York City and the consolidated City and County of San Francisco.
+- [Washington PDC campaign summaries](jurisdictions.md) identify the reporting office and jurisdiction, including county and municipal campaigns. Observe the PDC restrictions on commercial use.
+- [State extracts](more_states.md) cover Connecticut receipts and disbursements, Nebraska receipts, loans and spending, and Colorado loans and payments for the 2026 edition.
+- The [Washington contributions](https://data.wa.gov/d/kv7h-kjye) and [spending](https://data.wa.gov/d/tijg-9zyp) jobs preserve source report numbers. Only contributions carry the selected campaign jurisdiction fields. A donor or vendor address cannot identify the office.
+- Hawaii publishes [candidate contributions](https://hicscdata.hawaii.gov/d/jexd-xbcg) and [candidate spending](https://hicscdata.hawaii.gov/d/3maa-4fgr) for state and county offices. The separate noncandidate feeds cover [contributions](https://hicscdata.hawaii.gov/d/rajm-32md) and [spending](https://hicscdata.hawaii.gov/d/riiu-7d4b). HI-PAC is the internal feed code for noncandidate committees.
+
+Run `python -B scripts/finance/cities.py WA data/raw/wa-review` with WA, HI or HI-PAC and a fresh directory. These feeds select transactions with a reported amount starting January 1, 2025 through the previous UTC day. They retain noncash indicators where available and exclude contributor and vendor contacts. Each edition includes the exact filter, source revision, record count, last transaction date, missing filer ID count and a digest of the records. Amounts are signed cents. A successful fetch can still contain older filings.
+
+Do not add these figures to the two-month payment editions or to campaign summaries. Overlapping reports, refunds, amended filings, in-kind contributions and different reporting periods make those sums misleading. State portals may omit locally filed records. The feeds above provide partial coverage and cannot establish that an unlisted campaign received or spent nothing.

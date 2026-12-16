@@ -29,7 +29,7 @@ State dates are the publishers' expenditure or schedule dates. Payees can be org
 
 Run `node scripts/payment-changes.mjs packages/core/src/payments/2026-11.json data/raw/review-1/2026-11.json data/raw/review-1/changes.json` to compare the same reporting month. A missing baseline yields null differences. A publisher ID change appears as a removal and addition. Changes can reflect late reporting or replacement by the publisher.
 
-The Payment History workflow stages the two previous calendar months each Tuesday at 08:43 UTC if TABULIST_PAYMENT_HISTORY is true. A manual dispatch runs once. Each successful run uploads separate review files for 90 days. It has read-only repository access. There is no automatic publication, merge or deployment. Reviewed editions are versioned in Git. To promote a new month update the edition imports, month choices, coverage copy and tests together. Older months remain in Git. The scheduled job does not refresh the separate officeholder and committee snapshots.
+The Payment History workflow stages the two previous calendar months each Tuesday at 17:43 UTC if TABULIST_PAYMENT_HISTORY is true. A manual dispatch runs once. Each successful run uploads separate review files for 90 days. It has read-only repository access. There is no automatic publication, merge or deployment. Reviewed editions are versioned in Git. To promote a new month update the edition imports, month choices, coverage copy and tests together. Older months remain in Git. The scheduled job does not refresh the separate officeholder and committee snapshots.
 
 ## Address lookup
 
