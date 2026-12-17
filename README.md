@@ -102,7 +102,20 @@ Test files counted on December 5, 2026, in these folders (fixtures and helper mo
 pnpm test        # Vitest unit tests (PGlite and committed fixtures; no network)
 pnpm test:pg     # Postgres suite (vitest.pg.config.ts)
 pnpm check       # lint + typecheck + test + build
+pnpm --filter @civic-ledger/web exec playwright install --only-shell chromium
+pnpm proof compare  # fresh production build, fictional PGlite, loopback only
 ```
+
+The [Compare browser tests](apps/web/e2e/compare-browse.spec.ts) follow the table to
+the Compare page, then open four fictional members at 320 and 390 pixels. They remove
+Blair, reload and check the remaining members and desktop values against
+`people.compare`. Each run writes `proof.json`, screenshots, measurements and
+Playwright traces under `apps/web/proof-results/compare-*`, outside Playwright's
+temporary output. Use `--out <directory>` to choose another location. A passing
+receipt requires the same Git revision and tracked file contents at the start
+and end of the run. Add `--negative`
+to reproduce the former 4px Remove link overhang on the 320px page. This run must
+exit nonzero at “Remove targets fit their columns”.
 
 Playwright configuration is in `apps/web/playwright.config.ts`. That suite includes accessibility and keyboard specs (`apps/web/e2e/a11y.spec.ts`, `apps/web/e2e/keyboard.spec.ts`) and a narrow-phone comparison case described in [PR #30](https://github.com/Zacharon/tabulist/pull/30) (four members at 320px width; Remove links keep a 44px minimum target height).
 

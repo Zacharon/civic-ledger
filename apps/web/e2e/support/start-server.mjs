@@ -19,7 +19,7 @@ const tsx = join(repoRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
 
 rmSync(dataRoot, { recursive: true, force: true });
 mkdirSync(dataRoot, { recursive: true });
-const env = { ...process.env, DATABASE_URL: '' };
+const env = { ...process.env, DATABASE_URL: '', DATABASE_URL_READONLY: '' };
 
 // The seed CLI writes PGlite to `<cwd>/.pglite/dev`.
 const seed = spawnSync(process.execPath, [tsx, join(repoRoot, 'packages/db/src/cli/seed.ts')], {
@@ -48,7 +48,7 @@ const server = spawn(process.execPath, [join(webDir, 'server.mjs'), '-p', port],
   env: {
     ...env,
     NODE_ENV: 'production',
-    HOSTNAME: '0.0.0.0',
+    HOSTNAME: process.argv[4] === '--loopback' ? '127.0.0.1' : '0.0.0.0',
     PGLITE_DATA_DIR: dataDir,
     // next start runs as production: a lone test client behind no proxy needs the explicit
     // single-bucket acknowledgement, and page loads must not trip the page limiter.

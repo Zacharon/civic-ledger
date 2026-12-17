@@ -2,7 +2,14 @@ import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { CapabilityOutput } from '@civic-ledger/core';
 import { expect, type Page, test } from '@playwright/test';
-import { formatCents, formatNumber, formatShare, formatYears } from '../src/lib/format';
+import { formatCents, formatShare } from '../src/lib/format';
+import {
+  type Comparison,
+  cells,
+  expectCellsMatch,
+  expectComparison,
+  type Row,
+} from './support/metric-values';
 import { type PgStack, startPgStack } from './support/pg-stack';
 import {
   checkHome,
@@ -36,7 +43,6 @@ test.afterAll(async () => {
 });
 
 type Json = Record<string, unknown>;
-type Row = Json & { slug: string; fullName: string };
 
 /** One capability through HTTP and MCP; asserts both agree and returns the payload. */
 async function agreed<T>(name: string, input: Json): Promise<T> {
@@ -55,78 +61,6 @@ async function agreed<T>(name: string, input: Json): Promise<T> {
   expect(tool.isError, `${name} over MCP`).not.toBe(true);
   expect(tool.structuredContent, `${name}: MCP equals HTTP`).toEqual(http);
   return http;
-}
-
-/** Column id in the URL → the capability field it shows (written here, not imported). */
-const FIELD: Record<string, (row: Row) => unknown> = {
-  total: (r) => r.totalReceiptsCents,
-  pac: (r) => r.pacShare,
-  small: (r) => r.smallDollarShare,
-  coverage: (r) => r.industryCodingCoverage,
-  industries: (r) => (r.topIndustries as Array<{ name: string }>).map((i) => i.name),
-  outsideFor: (r) => r.outsideSupportCents,
-  outsideAgainst: (r) => r.outsideOpposeCents,
-  missed: (r) => r.missedVoteRate,
-  eligible: (r) => r.votesEligible,
-  dim1: (r) => r.dwNominateDim1,
-  dim2: (r) => r.dwNominateDim2,
-  tenure: (r) => r.tenureYears,
-  kept: (r) => r.promiseKeptRate,
-  rated: (r) => r.promisesRated,
-};
-/** `scorecard:<publisher>` columns show that publisher's score for the row. */
-function fieldFor(column: string): ((row: Row) => unknown) | undefined {
-  if (!column.startsWith('scorecard:')) return FIELD[column];
-  const publisherId = column.slice('scorecard:'.length);
-  return (r) =>
-    (r.scorecards as Array<{ publisherId: string; score: number }>).find(
-      (c) => c.publisherId === publisherId,
-    )?.score ?? null;
-}
-const SHARES = new Set(['pac', 'small', 'coverage', 'missed', 'kept']);
-
-/** The text a person reads in a metric cell, from the API value and the app's formatters. */
-function shownText(column: string, value: unknown): string | null {
-  if (value === null) return null;
-  if (column === 'total' || column.startsWith('outside')) {
-    return formatCents(value as number, { compact: true });
-  }
-  if (SHARES.has(column)) return formatShare(value as number);
-  if (column === 'eligible' || column === 'rated') return formatNumber(value as number);
-  if (column === 'tenure') return formatYears(value as number);
-  return null; // position strips and industry lists: compared by data-value only
-}
-
-interface Cell {
-  owner: string;
-  column: string;
-  value: unknown;
-  text: string;
-}
-
-async function cells(page: Page, selector: string): Promise<Cell[]> {
-  const raw = await page.locator(selector).evaluateAll((tds) =>
-    tds.map((td) => ({
-      owner: td.closest('[data-slug]')?.getAttribute('data-slug') ?? td.getAttribute('data-slug'),
-      column: td.getAttribute('data-column') ?? '',
-      value: td.getAttribute('data-value') ?? 'undefined',
-      text: (td as HTMLElement).innerText.trim(),
-    })),
-  );
-  return raw.map((c) => ({ ...c, owner: c.owner ?? '', value: JSON.parse(c.value) }));
-}
-
-function expectCellsMatch(found: Cell[], rows: Row[]) {
-  expect(found.length).toBeGreaterThan(0);
-  for (const cell of found) {
-    const row = rows.find((r) => r.slug === cell.owner);
-    const field = fieldFor(cell.column);
-    expect(row, `row ${cell.owner}`).toBeDefined();
-    if (!row || !field) throw new Error(`unmapped cell ${cell.owner} ${cell.column}`);
-    expect(cell.value, `${cell.owner} ${cell.column}`).toEqual(field(row));
-    const text = shownText(cell.column, cell.value);
-    if (text !== null) expect(cell.text, `${cell.owner} ${cell.column} text`).toBe(text);
-  }
 }
 
 const EXPLORE_COLS = 'total,pac,small,coverage,industries,missed,eligible,dim1,tenure,kept,rated';
@@ -215,30 +149,8 @@ async function checkProfile(page: Page, slug: string): Promise<Json> {
 
 async function checkCompare(page: Page, slugs: string[]) {
   await page.goto(`${stack.baseUrl}/compare?ids=${slugs.join(',')}`);
-  const comparison = await agreed<{
-    people: Row[];
-    voteAgreement: Array<{
-      a: string;
-      b: string;
-      agreed: number;
-      sharedVotes: number;
-      rate: unknown;
-    }>;
-  }>('people.compare', { slugs });
-  const found = await cells(page, 'td[data-slug][data-column]');
-  expect(new Set(found.map((c) => c.owner))).toEqual(new Set(slugs));
-  expectCellsMatch(found, comparison.people);
-  const pairs = await page
-    .locator('li[data-pair]')
-    .evaluateAll((lis) =>
-      lis.map((li) => [
-        li.getAttribute('data-pair'),
-        JSON.parse(li.getAttribute('data-value') ?? 'null'),
-      ]),
-    );
-  expect(pairs).toEqual(
-    comparison.voteAgreement.map((p) => [`${p.a},${p.b}`, [p.agreed, p.sharedVotes, p.rate]]),
-  );
+  const comparison = await agreed<Comparison>('people.compare', { slugs });
+  await expectComparison(page, slugs, comparison);
 }
 
 async function checkFramework(page: Page) {
