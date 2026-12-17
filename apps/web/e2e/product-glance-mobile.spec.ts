@@ -68,7 +68,9 @@ async function cardsMatch(page: Page, expected: Table) {
   await expect(list).toBeVisible();
   const cards = list.locator(':scope > li');
   await expect(cards).toHaveCount(expected.total);
-  await expect(cards.locator(':scope > div > a')).toHaveText(expected.rows.map((r) => r.fullName));
+  await expect(cards.locator('a[data-member-name]')).toHaveText(
+    expected.rows.map((r) => r.fullName),
+  );
   for (const [index, row] of expected.rows.entries()) {
     const card = cards.nth(index);
     await expect(card.getByRole('link', { name: row.fullName, exact: true })).toBeVisible();

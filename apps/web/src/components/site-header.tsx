@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { NavLinks } from './nav-links';
 
 /**
- * Masthead: wordmark, main navigation and member search on a 2px ink rule.
+ * Masthead: wordmark and member search, then the main navigation, on a 2px ink rule.
  * Search is an ordinary GET to Explore's name filter (`explore.table` `q`), the same
  * command as the Home search box and `/api/v1/explore.table?q=`. It stays visible at
  * every width, on its own full-width row on phones, except on Home below 1024px, where the
@@ -13,7 +13,7 @@ export function SiteHeader() {
   return (
     <header className="mast">
       <div className="page-frame">
-        <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-3 pt-5 pb-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:py-6">
+        <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-3 pt-5 pb-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:pt-6 lg:pb-2">
           <Link
             href="/"
             className="inline-flex min-h-11 items-center gap-2 justify-self-start"
@@ -24,8 +24,14 @@ export function SiteHeader() {
             </span>
             <span className="wordmark">Tabulist</span>
           </Link>
-          <NavLinks />
-          <search aria-label="Site" className="site-search block w-full lg:w-64 xl:w-72">
+          {/* Its own row from 1024px: eight destinations and the search do not share one line. */}
+          <div className="min-w-0 lg:col-span-2 lg:row-start-2">
+            <NavLinks />
+          </div>
+          <search
+            aria-label="Site"
+            className="site-search block w-full lg:w-80 lg:justify-self-end"
+          >
             <form action="/explore" className="relative">
               <label htmlFor="site-search" className="sr-only">
                 Search members by name

@@ -214,13 +214,21 @@ never used for votes.
 ## Portraits
 
 The official portrait of a member (public domain, from the unitedstates/images collection, mainly the
-GPO Member Guide; stored by `member-photos`, DECISIONS A81) appears in **one** place: the header of a member record
-(`app/people/[slug]/page.tsx`, component `MemberPortrait`).
+GPO Member Guide; stored by `member-photos`, DECISIONS A81) appears in the header of a member record
+(`app/people/[slug]/page.tsx`, component `MemberPortrait`) and, at list size, beside the member's
+name in lists of members (component `PortraitThumb`).
 
-- **Where, and where not.** Member records only. **Never on race pages**: most challengers have no
-  official photo, so showing only incumbents' photos would tilt those pages. Not in Explore rows or
-  cards, search results, or framework results either: a photo column would give some rows weight
-  others cannot have. (Compare headers could carry one later; not built.)
+- **Where, and where not.** The member record header, and since 2026-12-16 (owner request) the
+  Explore table and phone cards, the Home "Congress at a glance" table and Compare headers. Every row
+  in those lists is a member of Congress whose official portrait comes from the same public-domain
+  collection, so no row gains weight others cannot have; a member with no file gets the same empty
+  frame. **Never on race pages**: most challengers have no official photo, so showing only
+  incumbents' photos would tilt those pages.
+- **List size.** `PortraitThumb`: the same 4:5 frame, 1px `--rule` border and `--surface-sunk`
+  tile, 32px wide in tables and 48px in cards and Compare headers, `object-fit: contain`, lazy
+  loading, the 1x file (`portraitUrl` on every member row). Decorative (`aria-hidden`, empty `alt`):
+  the name beside it is the link text, and the member record carries the credit and its source. A
+  member without a file gets the empty tile with no text, so rows stay the same height.
 - **Frame.** 4:5, at the left of the eyebrow, name, status and actions; 168px wide from 640px, 104px
   on phones. 1px `--rule` border, square corners, no shadow, `--surface-sunk` behind the image. The
   facts list below uses the full width under it.
@@ -267,11 +275,12 @@ under 2 s with 600 members.
 
 | Component | File | Notes |
 |---|---|---|
-| Site header / footer | `src/components/site-header.tsx`, `nav-links.tsx`, `site-footer.tsx` | Serif wordmark with a teal dot, nav and member search on a 2px ink rule. Nav is one line from 768px; below that a native `<details>` Menu lists all seven destinations in the page flow (works without JavaScript, closes on navigation and Escape). Search is always visible (its own full-width row on phones) and submits `GET /explore?q=` (the `explore.table` name filter), except on Home below 1024px, where the page's own name search sits directly beneath it. Footer carries data freshness. |
+| Site header / footer | `src/components/site-header.tsx`, `nav-links.tsx`, `site-footer.tsx` | Serif wordmark with a teal dot, nav and member search on a 2px ink rule. From 1024px the wordmark and search share the first row and the nav has its own row under them (eight destinations and the search no longer fit one line). Nav is one line from 768px; below that a native `<details>` Menu lists all eight destinations in the page flow (works without JavaScript, closes on navigation and Escape). Search is always visible (its own full-width row on phones) and submits `GET /explore?q=` (the `explore.table` name filter), except on Home below 1024px, where the page's own name search sits directly beneath it. Footer carries data freshness. |
 | Phone fold | `.fold-toggle`, `.fold-label`, `.fold-body` | A checkbox, label and body that fold long controls on phones with no script, so it works before hydration. Explore's filters and the attendance months use it; from 768px the body always shows and the checkbox leaves the tab order. |
 | Navigation progress | `src/components/navigation-progress.tsx` | The 2px accent line described under Motion. Decorative for assistive technology; gives up after 15 seconds. |
-| Member portrait | `src/components/member-portrait.tsx` | 4:5 official portrait (or the neutral tile) floated left of the identity lines in the record header; see "Portraits". Member records only. |
-| Record header + evidence | `app/people/[slug]/page.tsx` | Identity, status pill, party chip, seat, actions and summary facts in 8 columns; **Source records** aside in 4 (external identifiers + header footnotes); stacks identity, sources, section nav on phones. |
+| Member portrait | `src/components/member-portrait.tsx` | 4:5 official portrait (or the neutral tile) floated left of the identity lines in the record header; see "Portraits". |
+| Portrait thumbnail | `src/components/portrait-thumb.tsx` | List-size portrait beside a member's name in Explore, the Home table and Compare; decorative; see "Portraits". Never on race pages. |
+| Record header + evidence | `app/people/[slug]/page.tsx` | Identity, status pill, party chip, seat, actions and summary facts in 8 columns; **Source records** aside in 4 (external identifiers + header footnotes). Each summary figure's label links to the section that explains it. From 1024px a "Jump to" list of the sections ends the header; below 1024px the external record links are folded below the district map ("Show record links", the same no-script fold, `.evidence-fold-*` classes) so the sticky section nav follows the header closely. The header footnotes stay outside the fold, so every source mark in the header reaches a visible entry at every width. |
 | District locator | `components/district-locator.tsx` (+ `components/profile/member-district-map.tsx`) | Below 640px the map sits beside its caption. Inline-SVG map of a state with one district or the whole state highlighted (`districts.shape@1`). State `--surface-sunk` + `--line-control` outline, highlight `--ink-2` + `--ink` outline: never party or vote colour. `role="img"` named "Map of Georgia with congressional district 10 highlighted"; caption states publisher, vintage and as-of date; intrinsic `width`/`height` (no layout shift), scales down with `max-width: 100%`, outline stays 1 px (`vector-effect`); no animation. First item of the Source records panel; reusable by other pages. Which seats get a map is decided in core (`districts.shape` member mode, A80); the wrapper renders nothing for a seat without one and for any failure. |
 | Section nav | `.section-nav` | Horizontal anchor links under a record header (all widths; fades while scrolled). Sticks to the top of the window so a long record stays navigable. Anchors, not tabs. |
 | Record status | `.record-status` | Current (tint) / Former (`.record-status-plain`). Text always present. |
@@ -352,9 +361,11 @@ JavaScript on the fallback, and would turn a missing member's 404 into a 200.
 | 2026-10-20 | District locator map in the Source records panel, neutral ink and surface tokens only, captioned with publisher, vintage and as-of date | A seat's geography is a sourced fact, not a judgment; no party or vote colour, no hover or animation, and the caption says what the vintage does not show (A75-A79). |
 | 2026-10-20 | Official portrait in the member record header only; neutral same-size tile when none; never on race pages | Owner rule (A84): most challengers have no official photo, so photos on race pages would tilt them toward incumbents. The tile keeps every header the same size. |
 | 2026-11-18 | Human design pass: the ledger identity, tokens, type and neutrality rules are unchanged; phone layouts and navigation changed | A walkthrough found the design sound and the phone experience poor: filters filled the first screen, race money and vote positions sat behind sideways scrolls, and three nav destinations were hidden. |
-| 2026-11-18 | Phone masthead uses a Menu; Home drops the duplicate masthead search below 1024px | Seven links never fit a scroll row, and the fade hid Frameworks, Sources and Methodology. Replaces "a scroll row below 1024px". |
+| 2026-11-18 | Phone masthead uses a Menu; Home drops the duplicate masthead search below 1024px | Seven links (eight since 2026-12-16) never fit a scroll row, and the fade hid Frameworks, Sources and Methodology. Replaces "a scroll row below 1024px". |
 | 2026-11-18 | The member record's section nav is sticky | A record runs to many phone screens; the only way back to Money or Votes was scrolling. Replaces the rule that nothing sticks. The masthead still does not. |
 | 2026-11-18 | Compare and the race candidates get phone layouts instead of a scrolling table | Comparing is the job of Compare, and money is the job of a race page; neither may depend on finding a hidden sideways scroll. Candidate order and wording are unchanged, so no candidate gains weight. |
 | 2026-11-18 | Source marks in page titles are 36% of the title size | At the inherited 70% the mark competed with the member's name; the signature element is meant to be small. |
 | 2026-12-01 | Refine pass: grouping by rule and tint instead of a box around everything | Compare's matrix lost its outer box and cell grid (2px ink rule under the member names, 1px hairlines between rows, tinted group bands) and names its members in the display face; Compare's empty state is a ruled starting row; the Home preview table sits under a 2px ink rule instead of a card; attendance months are ruled cells (data months under a 2px rule, "No votes held" under a dashed rule in muted text, out-of-service months on a sunk tint); the policy-area filter on a record is underlined text links. Data, order, wording and tokens are unchanged. |
 | 2026-12-14 | Owner requested a red, white and blue national identity | Navy display type, star masthead, white fields, red rules and an original Capitol drawing. Party and vote tokens remain independent. Federal money bars compare nonnegative reported values on the displayed page only. |
+| 2026-12-16 | Owner request: portraits beside names in member lists (Explore, Home table, Compare); still never on race pages | Readers recognise faces faster than names. Every row in those lists is a member of Congress from one public-domain portrait collection, and a missing file gets the same empty frame, so no row gains weight. Race pages keep the A84 rule because most challengers have no official photo. Replaces "member records only". |
+| 2026-12-16 | Easier navigation on a member record: figure labels link to their sections, a "Jump to" list ends the header from 1024px, Source records fold below 1024px; "State and local" joins the main nav, which takes its own masthead row from 1024px | The record runs to many screens and its section links sat below the full Source records panel. The state and local directory had no place in the main navigation. |

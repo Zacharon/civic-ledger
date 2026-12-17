@@ -7,6 +7,7 @@ import type { CSSProperties } from 'react';
 import { ShareBar } from '@/components/charts/share-bar';
 import { MetricCell, metricValue } from '@/components/explore/cell';
 import { PartyChip } from '@/components/party-chip';
+import { PortraitThumb } from '@/components/portrait-thumb';
 import {
   compareHref,
   exploreHref,
@@ -181,7 +182,11 @@ export default async function ComparePage({ searchParams }: PageProps<'/compare'
                       scope="col"
                       className="border-b-2 border-ink px-4 pt-3 pb-4 text-left align-top font-normal"
                     >
-                      <Link href={profileHref(p.slug, ids)} className="link-quiet compare-name">
+                      <PortraitThumb url={p.portraitUrl} size="md" />
+                      <Link
+                        href={profileHref(p.slug, ids)}
+                        className="link-quiet compare-name mt-2 block"
+                      >
                         {p.fullName}
                       </Link>
                       <span className="mt-1.5 flex items-center gap-2 text-ink-2">
@@ -339,7 +344,10 @@ function ComparePhone({
       <div className="grid gap-x-2 border-b border-rule px-0 py-2" style={columnsStyle}>
         {people.map((p) => (
           <div key={p.slug} className="min-w-0 text-xs text-ink-2">
-            <PartyChip party={p.party} />
+            <PortraitThumb url={p.portraitUrl} size="md" />
+            <span className="mt-2 block">
+              <PartyChip party={p.party} />
+            </span>
             <span className="mt-1 block">
               {chamberLabel(p.chamber)} · {seatLabel(p.chamber, p.state, p.district)}
             </span>

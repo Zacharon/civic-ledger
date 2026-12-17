@@ -89,6 +89,21 @@ test.describe('profile with a portrait', () => {
     await expect(page).toHaveURL(/#summary-source-\d+$/);
   });
 
+  test('on a phone the header source marks reach a visible entry, though record links are folded', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/people/${WITH}`);
+    const mark = page.locator('.member-portrait figcaption sup a');
+    const href = await mark.getAttribute('href');
+    expect(href).toMatch(/^#summary-source-\d+$/);
+    await mark.click();
+    await expect(page.locator(href as string)).toBeVisible();
+    await expect(page.locator('.evidence-fold-body')).toBeHidden();
+    await page.getByText('Show record links', { exact: true }).click();
+    await expect(page.locator('.evidence-fold-body')).toBeVisible();
+  });
+
   test('the page sends a Content-Security-Policy that allows images from our origin only', async ({
     request,
   }) => {
