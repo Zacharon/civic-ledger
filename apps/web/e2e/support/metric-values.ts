@@ -88,7 +88,8 @@ export function expectCellsMatch(found: Cell[], rows: Row[]) {
 export async function expectComparison(page: Page, slugs: string[], comparison: Comparison) {
   expect(comparison.people.map((person) => person.slug)).toEqual(slugs);
   const table = page.getByRole('region', { name: 'Comparison table' });
-  await expect(table.locator('thead th > a:first-child')).toHaveText(
+  // The portrait comes first in each column head, so match the name link by its class.
+  await expect(table.locator('thead th > a.compare-name')).toHaveText(
     comparison.people.map((person) => person.fullName),
   );
   const rows = await table.locator('tbody tr:has(> td)').evaluateAll((trs) =>
