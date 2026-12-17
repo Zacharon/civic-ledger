@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { cdnCacheHeaderRules } from './src/server/cdn-cache';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -47,7 +48,11 @@ const config: NextConfig = {
   // The repo's AGENTS.md / CLAUDE.md are the agent instructions; don't generate another.
   agentRules: false,
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Bundled-data builds only: let Vercel's CDN reuse full page loads (A102, A103).
+      ...cdnCacheHeaderRules(process.env),
+    ];
   },
 };
 

@@ -40,10 +40,12 @@ Both builds:
 - **Reuse reads and pages.** Pages render per request, so a bundled-data build keeps each
   capability result in memory for the life of the server process (`src/server/read-memo.ts`,
   500 entries, keyed by capability, input and UTC date; a failed read is not kept) and lets
-  Vercel's CDN reuse a full page load for an hour (`Vercel-CDN-Cache-Control` from
-  `src/server/cdn-cache.ts`; not `/api/*`, portraits, client-navigation requests or private
-  sites). A new deployment starts with an empty memo and CDN cache. Builds on a live database
-  are unchanged.
+  Vercel's CDN reuse a full page load for an hour (a `Vercel-CDN-Cache-Control` route header
+  that `next.config.ts` adds from `src/server/cdn-cache.ts`; not `/api/*`, `/_next/*`, directory photos,
+  portraits, client-navigation requests, requests with cookies or credentials, or private
+  sites). The rule is fixed when the build runs, so changing `SITE_ACCESS` needs a redeploy. A
+  new deployment starts with an empty memo and CDN cache. Builds on a live database are
+  unchanged.
 
 ## What the snapshot build does
 

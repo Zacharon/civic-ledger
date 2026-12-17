@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cdnCacheValue } from '../src/server/cdn-cache';
+import { CDN_CACHE_SOURCE, cdnCacheHeaderRules, isBundledBuild } from '../src/server/cdn-cache';
 import { createReadMemo, processReadMemo } from '../src/server/read-memo';
 
 describe('bundled-data read memo', () => {
@@ -69,33 +71,48 @@ describe('bundled-data read memo', () => {
 });
 
 describe('CDN caching of snapshot pages', () => {
-  const page = (pathname: string, headers: Record<string, string> = {}, method = 'GET') => ({
-    method,
-    pathname,
-    headers: new Headers(headers),
-  });
-  const snapshot = { bundledData: 'snapshot', privateSite: false };
+  const snapshot = { NEXT_PUBLIC_CIVIC_LEDGER_SNAPSHOT: '1' };
+  // The same match path-to-regexp builds for a `/:path(...)` source.
+  const inner = CDN_CACHE_SOURCE.slice('/:path('.length, -1);
+  const matches = (pathname: string) => new RegExp(`^/(${inner})/?$`).test(pathname);
 
-  it('caches full page loads of a public bundled-data build', () => {
-    expect(cdnCacheValue(page('/people/some-member'), snapshot)).toMatch(/^max-age=\d+/);
-    expect(cdnCacheValue(page('/explore', {}, 'HEAD'), snapshot)).not.toBeNull();
+  it('gives a public bundled-data build one CDN rule for page loads', () => {
+    const [rule, ...rest] = cdnCacheHeaderRules(snapshot);
+    expect(rest).toHaveLength(0);
+    expect(rule?.headers).toEqual([
+      { key: 'Vercel-CDN-Cache-Control', value: expect.stringMatching(/^max-age=\d+/) },
+    ]);
+    expect(rule?.missing.map((m) => m.key).sort()).toEqual(
+      ['authorization', 'cookie', 'next-router-prefetch', 'rsc'].sort(),
+    );
+    expect(cdnCacheHeaderRules({ NEXT_PUBLIC_CIVIC_LEDGER_DEMO: '1' })).toHaveLength(1);
+    expect(cdnCacheHeaderRules({ ...snapshot, SITE_ACCESS: 'public' })).toHaveLength(1);
   });
 
-  it('leaves everything else to the origin', () => {
-    expect(cdnCacheValue(page('/explore'), { bundledData: null, privateSite: false })).toBeNull();
-    expect(
-      cdnCacheValue(page('/explore'), { bundledData: 'snapshot', privateSite: true }),
-    ).toBeNull();
-    expect(cdnCacheValue(page('/explore', {}, 'POST'), snapshot)).toBeNull();
-    expect(cdnCacheValue(page('/api/v1/people.get'), snapshot)).toBeNull();
-    expect(cdnCacheValue(page('/api/health'), snapshot)).toBeNull();
-    expect(cdnCacheValue(page('/people/x/portrait'), snapshot)).toBeNull();
-    expect(
-      cdnCacheValue(page('/directory/photo/00240593-7a31-4725-8c31-c723115732bb'), snapshot),
-    ).toBeNull();
-    expect(cdnCacheValue(page('/directory'), snapshot)).not.toBeNull();
-    expect(cdnCacheValue(page('/explore', { rsc: '1' }), snapshot)).toBeNull();
-    expect(cdnCacheValue(page('/explore', { 'next-router-prefetch': '1' }), snapshot)).toBeNull();
-    expect(cdnCacheValue(page('/explore', { authorization: 'Basic x' }), snapshot)).toBeNull();
+  it('adds nothing for live-database builds or private sites', () => {
+    expect(cdnCacheHeaderRules({})).toEqual([]);
+    expect(cdnCacheHeaderRules({ ...snapshot, SITE_ACCESS: 'private' })).toEqual([]);
+    expect(cdnCacheHeaderRules({ ...snapshot, SITE_ACCESS: 'bogus' })).toEqual([]);
+  });
+
+  it('covers pages but not the API, Next assets or portraits', () => {
+    for (const path of ['/', '/explore', '/people/some-member', '/compare', '/apiary']) {
+      expect(matches(path), path).toBe(true);
+    }
+    for (const path of ['/api', '/api/health', '/api/v1/people.get', '/_next/data/x.json']) {
+      expect(matches(path), path).toBe(false);
+    }
+    expect(matches('/people/x/portrait')).toBe(false);
+    expect(matches('/directory/photo/00240593-7a31-4725-8c31-c723115732bb')).toBe(false);
+    expect(matches('/directory')).toBe(true);
+  });
+
+  it('reads the same build switches as src/lib/demo.ts and is wired into next.config.ts', () => {
+    const demo = readFileSync(join(import.meta.dirname, '../src/lib/demo.ts'), 'utf8');
+    expect(demo).toContain("process.env.NEXT_PUBLIC_CIVIC_LEDGER_DEMO === '1'");
+    expect(demo).toContain("process.env.NEXT_PUBLIC_CIVIC_LEDGER_SNAPSHOT === '1'");
+    expect(isBundledBuild({ NEXT_PUBLIC_CIVIC_LEDGER_SNAPSHOT: '0' })).toBe(false);
+    const config = readFileSync(join(import.meta.dirname, '../next.config.ts'), 'utf8');
+    expect(config).toContain('...cdnCacheHeaderRules(process.env)');
   });
 });
