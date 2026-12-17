@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { BUNDLED_DATA } from './src/lib/demo';
 import { REQUEST_ID_HEADER } from './src/server/api/request-id';
 import { apiGuard } from './src/server/api/runtime';
+import { refuseCrawler } from './src/server/crawler-guard';
 import {
   checkSiteAccess,
   loadSiteAccessConfig,
@@ -19,6 +20,10 @@ let siteAccess: SiteAccessConfig | undefined;
  * the API (docs/OPERATIONS.md "Rate limiting").
  */
 export async function proxy(request: NextRequest): Promise<Response> {
+  // Known AI and SEO crawlers get a short 403 before the rate limiter or any render runs.
+  const refused = refuseCrawler(request);
+  if (refused) return refused;
+
   const result = await apiGuard().check(request);
   if (result.kind === 'block') return result.response;
 

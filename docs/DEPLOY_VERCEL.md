@@ -37,6 +37,13 @@ Both builds:
   `proxy.ts`. `/robots.txt` (`app/robots.ts`) also asks every crawler to stay off the site:
   `noindex` alone kept pages out of results but crawlers still fetched them, and each fetch was a
   full server render (December 2026: 158% of the Hobby plan's 4 hours of Active CPU).
+- **Turn away AI and SEO crawlers.** `proxy.ts` answers known AI-training and bulk SEO
+  crawlers (GPTBot, ClaudeBot, CCBot, Bytespider, AhrefsBot and others,
+  `src/server/crawler-guard.ts`) with a short `403` before the rate limiter or any render runs.
+  Search engines, browsers and user-triggered fetchers such as ChatGPT-User are not on the list,
+  and `/robots.txt`, `/api/health` and `/api/live` stay open. This is the backstop: the cheaper
+  layer is the Vercel dashboard's Firewall → Bot Management (AI Bots: Deny, Bot Protection:
+  Challenge), which stops these requests at the edge before the proxy runs.
 - **Reuse reads and pages.** Pages render per request, so a bundled-data build keeps each
   capability result in memory for the life of the server process (`src/server/read-memo.ts`,
   500 entries, keyed by capability, input and UTC date; a failed read is not kept) and lets
