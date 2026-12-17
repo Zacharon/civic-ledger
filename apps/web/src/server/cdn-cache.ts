@@ -6,7 +6,8 @@
  * Vercel's CDN and stripped before the response leaves it; browsers keep Next's own
  * `Cache-Control`. Only full HTML page loads are cached: React Server Component requests
  * (client navigation and prefetch) share the URL but not the body, so they are left alone, as
- * are `/api/*` (its own cache classes), portraits (their own ETag rules) and private sites.
+ * are `/api/*` (its own cache classes), portraits (their own ETag rules), directory photos
+ * (their own keyed rules, and a failed fetch must not be kept) and private sites.
  */
 
 export const CDN_CACHE_HEADER = 'vercel-cdn-cache-control';
@@ -26,6 +27,7 @@ export function cdnCacheValue(
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
   if (request.pathname === '/api' || request.pathname.startsWith('/api/')) return null;
   if (request.pathname.endsWith('/portrait')) return null;
+  if (request.pathname.startsWith('/directory/photo/')) return null;
   if (request.headers.has('rsc') || request.headers.has('next-router-prefetch')) return null;
   if (request.headers.has('authorization') || request.headers.has('cookie')) return null;
   return CDN_CACHE_VALUE;

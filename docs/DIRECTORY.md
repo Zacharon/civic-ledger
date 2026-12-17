@@ -39,6 +39,13 @@ No donor names, personal contact fields or recipient-level vendor payments are i
 
 School coverage excludes student representatives. Charlotte-Mecklenburg and Fairfax include district seats only. Salt Lake City excludes the appointed Precinct 5 seat. Local coverage is partial.
 
+Since December 16, state officeholder rows show a freely licensed Wikipedia lead photo when
+the person's own Open States record links an English Wikipedia article that has one (3,320 people).
+Each photo is credited with its author, licence and file page; see
+[wiki-photos.md](wiki-photos.md). Candidate, filing and election rows show no photos. "What counts as a
+record?" states the photo coverage from the served edition. With no
+search or filter the page lists states to choose from instead of the first page of all records.
+
 The directory returns filingPortals filtered by state, and filingCounts for all indexed states. The external links are separate from the searchable Filing rows. Index entries use Other when the source does not establish the level of government. They omit financial totals and may have different reporting periods. A filing year filter selects the dated Washington summaries. See the [publication guide](FINANCE_SOURCES.md) for access limits.
 
 ## Nationwide collection
