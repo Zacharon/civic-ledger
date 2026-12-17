@@ -305,10 +305,10 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
               Official records for this member, and the sources behind the header.
             </p>
             <MemberDistrictMap slug={slug} />
-            {/* Folded below 1024px, where this panel sits between the header and the section links. */}
+            {/* Record links fold below 1024px, where this panel sits between the header and the section links. */}
             <input id="evidence-fold" type="checkbox" className="evidence-fold-toggle sr-only" />
             <label htmlFor="evidence-fold" className="fold-label evidence-fold-label mt-4">
-              Show record links and sources
+              Show record links
               <ChevronDown aria-hidden="true" strokeWidth={1.75} className="fold-chevron size-4" />
             </label>
             <div className="evidence-fold-body">
@@ -345,8 +345,9 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
                   No external record identifiers on file for this member.
                 </p>
               )}
-              <SourceList notes={headerNotes} title="Sources for the header" />
             </div>
+            {/* Outside the fold: the header's source marks must reach a visible list at every width. */}
+            <SourceList notes={headerNotes} title="Sources for the header" />
           </div>
         </section>
       </div>
