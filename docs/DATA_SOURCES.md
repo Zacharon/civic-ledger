@@ -135,7 +135,7 @@ on 2026-12-16.
   "Tabulist public photo collector" (no personal contact details). Each
   photo is shown with its author or credit, licence and file page, as CC BY and BY-SA require. The
   site serves the thumbnail unchanged.
-* Coverage (2026-12-16): 3,324 of the 6,910 matched people have a photo (48%). Most of the rest have
+* Coverage (2026-12-16): 3,320 of the 6,910 matched people have a photo (48%). Most of the rest have
   no free lead image on their article.
 
 ## 7. Status

@@ -89,6 +89,11 @@ export function directoryPhoto(recordId: string): DirectoryPhoto | null {
 }
 
 /** The one upstream file the photo route may fetch for a person, and its cache key. */
+/** Coverage of the served edition, so pages can state how many officeholders have a photo. */
+export function directoryPhotoCoverage(): { photos: number; linked: number; retrieved: string } {
+  return { photos: edition.count, linked: edition.people, retrieved: edition.retrieved };
+}
+
 export function directoryPhotoSource(person: string): { thumb: string; key: string } | null {
   if (!PERSON.test(person)) return null;
   const row = photos().get(person);

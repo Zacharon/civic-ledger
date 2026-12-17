@@ -7,16 +7,18 @@ person, so no name matching is involved. See [DATA_SOURCES.md](DATA_SOURCES.md) 
 source terms.
 
 The served edition is `packages/core/src/capabilities/directory-photos.json`. On December 16, 2026
-it was built from Open States revision `c065715eda294ead4daf78fafc553f6ac7400dac`:
+it was built from Open States revision `c065715eda294ead4daf78fafc553f6ac7400dac`, then
+re-filtered offline (no new requests) when the credit rules below were tightened on December 17:
 
 | Count | Meaning |
 | ---: | --- |
 | 6,910 | People with exactly one linked English Wikipedia article |
-| 3,324 | Photos kept: 1,412 public domain, 219 CC0, 804 CC BY, 889 CC BY-SA |
+| 3,320 | Photos kept: 1,412 public domain, 219 CC0, 803 CC BY, 886 CC BY-SA |
 | 3,342 | Articles with no free lead image |
 | 209 | Lead images under another licence (for example "Copyrighted free use" or owner-dedicated public domain marks) |
 | 16 | Files whose page lists other restrictions |
-| 11 | Attribution licences with no author or credit stated |
+| 13 | Attribution licences with no author or credit named ("Unknown", "Own work" and similar count as none) |
+| 2 | CC BY or BY-SA files with no licence link |
 | 8 | Files that are not JPEG or PNG |
 
 ## What a record holds
@@ -30,15 +32,19 @@ decompressed bytes. The loader refuses an edition whose digest does not match.
 ## How the site serves a photo
 
 The page never loads Wikimedia directly. `/directory/photo/<person>` fetches the one thumbnail the
-edition lists for that person, with no redirects, a 10-second limit, and a 1 MB cap. It accepts
-only JPEG and PNG, so the site's `img-src 'self'` policy stays as it is and readers' browsers make
-no request to Wikimedia. Every other address returns 404. A response with the edition's key
-(`?v=`) is cached for a year by browsers and Vercel's CDN; a missing or old key for an hour in
-browsers and a day at the CDN. A failed fetch (502) is never cached, and the snapshot's page-level
+edition lists for that person, with no redirects, a 10-second limit, and a 1 MB cap counted
+while the body streams in. It accepts only JPEG and PNG, so the site's `img-src 'self'` policy
+stays as it is and readers' browsers make no request to Wikimedia. An unknown person returns 404.
+Only the edition's current key (`?v=`) is fetched, and that response is cached for a year by
+browsers and Vercel's CDN. Any other query string is redirected (308) to the current key without
+fetching, so varying the query cannot multiply upstream requests. A failed fetch (502) is never cached, and the snapshot's page-level
 CDN rule leaves these paths alone. The demo build serves no photos.
 
 Every photo has a credit line under the name: author or credit, licence (linked), and file page.
-"Author not stated" appears only on public domain and CC0 files, where no credit is required.
+"Author not stated" appears only on public domain and CC0 files, where no credit is required:
+the collector drops a CC BY or BY-SA file unless it names an author or publisher (an Artist or
+Credit value other than "Unknown", "N/A", "Own work" and the like) and links its licence. Only the
+licence names "Public domain", "CC0" and "CC BY" or "CC BY-SA" with a version are accepted.
 
 ## Collect
 

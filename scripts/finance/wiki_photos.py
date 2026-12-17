@@ -28,7 +28,12 @@ AGENT = "Tabulist public photo collector"
 WIKI_LINK = re.compile(r"https?://en\.(?:m\.)?wikipedia\.org/wiki/([^?#]+)")
 PERSON = re.compile(r"ocd-person/([0-9a-f-]{36})")
 THUMB = re.compile(r"https://(?:upload|thumb)\.wikimedia\.org/wikipedia/(?:commons|en)/[^\s\"'<>?#]+")
-FREE = re.compile(r"(?i)^(public domain|pd(?:[- ].*)?|cc0(?: 1\.0)?|cc by(?:-sa)? [0-9.]+(?: [a-z-]+)?)$")
+# Commons licence short names, allowlisted: public domain, CC0, and CC BY or BY-SA with a version.
+FREE = re.compile(r"(?i)^(public domain|cc0(?: 1\.0)?|cc by(?:-sa)? [0-9.]+(?: [a-z-]+)?)$")
+ATTRIBUTION = re.compile(r"(?i)^cc by")
+# Credit fields that name no one: an attribution licence needs a real author or publisher.
+NO_ONE = {"", "n/a", "na", "none", "unknown", "unknown author", "anonymous", "unattributed",
+          "own work", "public domain", "see below", "see source"}
 BATCH = 50
 WIDTH = 240
 SPACING = 1.5
@@ -72,6 +77,25 @@ def plain(value, limit=200):
     text = re.sub(r"<[^>]*>", " ", html.unescape(str(value or "")))
     text = re.sub(r"\s+", " ", text).strip()
     return text[:limit].rstrip()
+
+
+def credit_of(meta):
+    """The first Artist or Credit value that names someone, else None."""
+    for field in ("Artist", "Credit"):
+        value = meta.get(field) or ""
+        if value.strip(" .").lower() not in NO_ONE:
+            return value
+    return None
+
+
+def vet(licence, licence_url, credit, attribution_required=False):
+    """Why a file with these facts cannot be shown, or None when it can."""
+    if ATTRIBUTION.match(licence) or attribution_required:
+        if not credit:
+            return "no author or credit for an attribution licence"
+    if ATTRIBUTION.match(licence) and not str(licence_url or "").startswith("https://"):
+        return "no licence link for a CC BY or BY-SA file"
+    return None
 
 
 def clean(url):
@@ -153,13 +177,15 @@ def licences(files, ask=query):
                 continue
             meta = {k: plain(v.get("value")) for k, v in (info.get("extmetadata") or {}).items()}
             licence = meta.get("LicenseShortName", "")
-            credit = meta.get("Artist") or meta.get("Credit") or ""
+            credit = credit_of(meta)
+            url = str(meta.get("LicenseUrl") or "")
+            problem = vet(licence, url, credit, meta.get("AttributionRequired", "").lower() == "true")
             thumb = clean(info.get("thumburl", ""))
             if meta.get("NonFree", "").lower() in {"true", "1"} or not FREE.fullmatch(licence):
                 skipped["licence not public domain or CC0, BY, BY-SA"] += 1
                 rejected[licence or "none stated"] += 1
-            elif meta.get("AttributionRequired", "").lower() == "true" and not credit:
-                skipped["no author or credit for an attribution licence"] += 1
+            elif problem:
+                skipped[problem] += 1
             elif info.get("mime") not in {"image/jpeg", "image/png"}:
                 skipped["not a JPEG or PNG"] += 1
             elif not THUMB.fullmatch(thumb):
@@ -167,13 +193,12 @@ def licences(files, ask=query):
             elif meta.get("Restrictions"):
                 skipped["other restrictions listed"] += 1
             else:
-                url = str(meta.get("LicenseUrl") or "")
                 result[name] = {
                     "thumb": thumb, "width": int(info["thumbwidth"]),
                     "height": int(info["thumbheight"]),
                     "file": str(info.get("descriptionurl", "")),
                     "licence": licence, "licenceUrl": url if url.startswith("https://") else None,
-                    "credit": credit or None,
+                    "credit": credit,
                 }
     return result, skipped, rejected
 

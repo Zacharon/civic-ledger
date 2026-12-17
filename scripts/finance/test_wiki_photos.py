@@ -51,6 +51,17 @@ class Licences(unittest.TestCase):
                                                           AttributionRequired="false")]}]))
         self.assertIsNone(facts["Ann.jpg"]["credit"])
 
+    def test_takes_the_credit_field_when_the_artist_names_no_one(self):
+        facts, _, _ = photos.licences(["Ann.jpg"], answer([
+            {"title": "File:Ann.jpg", "imageinfo": [info(artist="N/A", Credit="City of Ann")]}]))
+        self.assertEqual(facts["Ann.jpg"]["credit"], "City of Ann")
+
+    def test_public_domain_with_a_placeholder_credit_states_no_author(self):
+        facts, _, _ = photos.licences(["Ann.jpg"], answer([
+            {"title": "File:Ann.jpg", "imageinfo": [info("Public domain", "unknown",
+                                                          AttributionRequired="false")]}]))
+        self.assertIsNone(facts["Ann.jpg"]["credit"])
+
     def test_rejects_unfree_unattributed_foreign_or_restricted_files(self):
         cases = {
             "fair use": info("Fair use", NonFree="true"),
@@ -58,6 +69,11 @@ class Licences(unittest.TestCase):
             "no credit": info(artist=None),
             "foreign host": info(thumb="https://example.org/Ann.jpg"),
             "restricted": info(Restrictions="personality"),
+            "a PD- template name": info("PD-self"),
+            "CC BY with no attribution flag and no credit": info(artist=None,
+                                                                 AttributionRequired=None),
+            "CC BY credited to no one": info(artist="Unknown", Credit="Own work"),
+            "CC BY with no licence link": info(LicenseUrl=None),
         }
         for label, entry in cases.items():
             with self.subTest(label):

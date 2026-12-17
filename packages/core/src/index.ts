@@ -19,6 +19,7 @@ export {
   type DirectoryPhoto,
   DirectoryPhotoSchema,
   directoryPhoto,
+  directoryPhotoCoverage,
   directoryPhotoSource,
 } from './capabilities/directory-photos';
 export * from './capabilities/districts';

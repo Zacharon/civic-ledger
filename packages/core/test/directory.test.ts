@@ -1,5 +1,11 @@
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
-import { directoryPhoto, directoryPhotoSource } from '../src/capabilities/directory-photos';
+import {
+  directoryPhoto,
+  directoryPhotoCoverage,
+  directoryPhotoSource,
+} from '../src/capabilities/directory-photos';
+import edition from '../src/capabilities/directory-photos.json';
 import { dispatch } from '../src/dispatch';
 import { useSeededDb } from './helpers';
 
@@ -115,6 +121,27 @@ describe('directory.list • December public edition', () => {
       expect((await find({})).filingPortals).toEqual([]);
     } finally {
       vi.unstubAllEnvs();
+    }
+  });
+  it('states photo coverage from the served edition, with no CC BY photo uncredited', () => {
+    const coverage = directoryPhotoCoverage();
+    expect(coverage).toEqual({ photos: 3320, linked: 6910, retrieved: '2026-12-16' });
+    const rows = JSON.parse(
+      gunzipSync(Buffer.from(edition.records, 'base64')).toString(),
+    ) as Array<{
+      licence: string;
+      licenceUrl: string | null;
+      credit: string | null;
+    }>;
+    expect(rows).toHaveLength(coverage.photos);
+    const noOne = /^(n\/a|unknown|unattributed|anonymous|own work|public domain)$/i;
+    for (const row of rows) {
+      expect(row.licence).toMatch(/^(Public domain|CC0( 1\.0)?|CC BY(-SA)? [0-9.]+)$/);
+      if (row.licence.startsWith('CC BY')) {
+        expect(row.credit, row.licence).toBeTruthy();
+        expect(row.credit).not.toMatch(noOne);
+        expect(row.licenceUrl).toMatch(/^https:\/\//);
+      }
     }
   });
   it('credits a Wikipedia photo on a state officeholder and on no other row', async () => {

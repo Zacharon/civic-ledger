@@ -18,7 +18,7 @@ tagged; the first tag waits for the production-readiness gate and owner approval
   1024px so the section links follow the header. "State and local" joins the main navigation,
   which takes its own masthead row from 1024px.
 - State officeholder photos in the state and local directory: a freely licensed Wikipedia lead
-  photo for 3,324 officeholders, matched through the article their Open States record links, with
+  photo for 3,320 officeholders, matched through the article their Open States record links, with
   the author, licence and file page beside it (`directory.list` `photo`). Photos are served from
   the site, so readers' browsers do not contact Wikimedia. `scripts/finance/wiki_photos.py`
   collects a reviewed edition ([docs/wiki-photos.md](docs/wiki-photos.md)).

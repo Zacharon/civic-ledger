@@ -8,6 +8,10 @@ import { DEMO_BUILD } from '../../../../src/lib/demo';
  * The route fetches only the one thumbnail the reviewed edition lists for that person (never a
  * URL from the request), checks it is a small JPEG or PNG, and lets the CDN keep it. The licence,
  * credit and file page travel with the photo facts in `directory.list`.
+ *
+ * Only the current key is ever fetched: any other `?v=`, or none, is redirected to it. Otherwise
+ * each new query string would be a fresh CDN entry, and a loop over them would send one upstream
+ * fetch per request.
  */
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +37,16 @@ export async function GET(request: Request, { params }: RouteContext): Promise<R
   const { person } = await params;
   const source = directoryPhotoSource(person);
   if (!source) return notFound();
+  const url = new URL(request.url);
+  if (url.searchParams.get('v') !== source.key || url.searchParams.size !== 1) {
+    return new Response(null, {
+      status: 308,
+      headers: {
+        location: `/directory/photo/${person}?v=${source.key}`,
+        'cache-control': 'public, max-age=3600, s-maxage=86400',
+      },
+    });
+  }
 
   let upstream: Response;
   try {
@@ -46,26 +60,50 @@ export async function GET(request: Request, { params }: RouteContext): Promise<R
   }
   const type = upstream.headers.get('content-type')?.split(';')[0]?.trim() ?? '';
   const length = Number(upstream.headers.get('content-length') ?? '0');
-  if (!upstream.ok || !TYPES.has(type) || length > MAX_BYTES) return badGateway();
-  const bytes = await upstream.arrayBuffer();
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_BYTES) return badGateway();
+  if (!upstream.ok || !TYPES.has(type) || length > MAX_BYTES || !upstream.body) {
+    await upstream.body?.cancel().catch(() => {});
+    return badGateway();
+  }
+  const bytes = await readCapped(upstream.body, MAX_BYTES).catch(() => null);
+  if (!bytes || bytes.byteLength === 0) return badGateway();
 
-  // Only a request carrying the current key may be cached as immutable. Vercel's CDN keeps a
-  // function response only with s-maxage, and keys it by the full URL, query included.
-  const keyed = new URL(request.url).searchParams.get('v') === source.key;
+  // Vercel's CDN keeps a function response only with s-maxage. The URL carries the current key,
+  // so the bytes behind it never change.
   return new Response(bytes, {
     status: 200,
     headers: {
       'content-type': type,
       'content-length': String(bytes.byteLength),
-      'cache-control': keyed
-        ? 'public, max-age=31536000, s-maxage=31536000, immutable'
-        : 'public, max-age=3600, s-maxage=86400',
+      'cache-control': 'public, max-age=31536000, s-maxage=31536000, immutable',
       'x-content-type-options': 'nosniff',
       'content-security-policy': "default-src 'none'; sandbox",
       'cross-origin-resource-policy': 'same-origin',
     },
   });
+}
+
+/** The whole body, or null as soon as it passes `limit` bytes (a missing content-length too). */
+async function readCapped(body: ReadableStream<Uint8Array>, limit: number) {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }
 
 function badGateway() {

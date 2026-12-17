@@ -1,3 +1,4 @@
+import { directoryPhotoCoverage } from '@civic-ledger/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PortraitThumb } from '@/components/portrait-thumb';
@@ -300,6 +301,7 @@ export default async function Directory({
           identified. Other includes special districts and filings without a clear level. Filing
           year excludes officeholders. Missing places have no confirmed coverage here.
         </p>
+        {DEMO_BUILD ? null : <PhotoCoverage />}
       </details>
       {browsing && !items.length && (
         <p className="py-10">
@@ -434,5 +436,18 @@ export default async function Directory({
         )}
       </nav>
     </section>
+  );
+}
+
+/** Photos follow what Wikipedia has, so how many officeholders have one is stated, not implied. */
+function PhotoCoverage() {
+  const { photos, linked } = directoryPhotoCoverage();
+  return (
+    <p className="mt-2 max-w-3xl" data-photo-coverage>
+      Photos: {photos.toLocaleString('en-US')} of the {linked.toLocaleString('en-US')} state
+      officeholders whose Open States record links a Wikipedia article have a freely licensed lead
+      photo there. A blank frame means none was found, not that anything is wrong with the record.
+      Candidates and filings never show photos.
+    </p>
   );
 }

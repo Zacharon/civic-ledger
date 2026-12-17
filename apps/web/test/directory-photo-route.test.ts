@@ -57,14 +57,17 @@ describe('directory photo route', () => {
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(JPEG);
   });
 
-  it('caches briefly without the current key', async () => {
+  it('redirects any other key, or none, to the current one without fetching', async () => {
     const person = listedPerson();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response(JPEG, { headers: { 'content-type': 'image/jpeg' } })),
-    );
-    const res = await call(person, '?v=000000000000');
-    expect(res.headers.get('cache-control')).toBe('public, max-age=3600, s-maxage=86400');
+    const key = directoryPhotoSource(person)?.key;
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    for (const query of ['', '?v=000000000000', '?v=1', `?v=${key}&x=1`]) {
+      const res = await call(person, query);
+      expect(res.status, query).toBe(308);
+      expect(res.headers.get('location')).toBe(`/directory/photo/${person}?v=${key}`);
+    }
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('is 404 for an unknown or malformed person, without fetching', async () => {
@@ -78,17 +81,25 @@ describe('directory photo route', () => {
 
   it('refuses anything but a small JPEG or PNG from upstream', async () => {
     const person = listedPerson();
+    const key = `?v=${directoryPhotoSource(person)?.key}`;
+    // No content-length: the cap must hold while the body streams in.
+    const chunked = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(400_000));
+      },
+    });
     for (const upstream of [
       new Response('<html>', { headers: { 'content-type': 'text/html' } }),
       new Response(JPEG, { status: 404, headers: { 'content-type': 'image/jpeg' } }),
       new Response(new Uint8Array(1_000_001), { headers: { 'content-type': 'image/jpeg' } }),
       new Response(new Uint8Array(0), { headers: { 'content-type': 'image/png' } }),
+      new Response(chunked, { headers: { 'content-type': 'image/jpeg' } }),
     ]) {
       vi.stubGlobal(
         'fetch',
         vi.fn(async () => upstream),
       );
-      const res = await call(person);
+      const res = await call(person, key);
       expect(res.status).toBe(502);
       expect(res.headers.get('cache-control')).toBe('no-store');
     }
@@ -102,7 +113,7 @@ describe('directory photo route', () => {
         throw new TypeError('network down');
       }),
     );
-    expect((await call(person)).status).toBe(502);
+    expect((await call(person, `?v=${directoryPhotoSource(person)?.key}`)).status).toBe(502);
   });
 
   it('gives directory rows the same address and key the route accepts', async () => {
