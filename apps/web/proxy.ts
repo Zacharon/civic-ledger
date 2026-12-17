@@ -1,8 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { BUNDLED_DATA } from './src/lib/demo';
-import { refuseCrawler } from './src/server/crawler-guard';
 import { REQUEST_ID_HEADER } from './src/server/api/request-id';
 import { apiGuard } from './src/server/api/runtime';
+import { refuseCrawler } from './src/server/crawler-guard';
 import {
   checkSiteAccess,
   loadSiteAccessConfig,
