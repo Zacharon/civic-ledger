@@ -33,8 +33,9 @@ The page never loads Wikimedia directly. `/directory/photo/<person>` fetches the
 edition lists for that person, with no redirects, a 10-second limit, and a 1 MB cap. It accepts
 only JPEG and PNG, so the site's `img-src 'self'` policy stays as it is and readers' browsers make
 no request to Wikimedia. Every other address returns 404. A response with the edition's key
-(`?v=`) is cached for a year; a missing or old key is cached for an hour. The demo build serves no
-photos.
+(`?v=`) is cached for a year by browsers and Vercel's CDN; a missing or old key for an hour in
+browsers and a day at the CDN. A failed fetch (502) is never cached, and the snapshot's page-level
+CDN rule leaves these paths alone. The demo build serves no photos.
 
 Every photo has a credit line under the name: author or credit, licence (linked), and file page.
 "Author not stated" appears only on public domain and CC0 files, where no credit is required.

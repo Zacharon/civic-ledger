@@ -50,7 +50,8 @@ export async function GET(request: Request, { params }: RouteContext): Promise<R
   const bytes = await upstream.arrayBuffer();
   if (bytes.byteLength === 0 || bytes.byteLength > MAX_BYTES) return badGateway();
 
-  // Only a request carrying the current key may be cached as immutable.
+  // Only a request carrying the current key may be cached as immutable. Vercel's CDN keeps a
+  // function response only with s-maxage, and keys it by the full URL, query included.
   const keyed = new URL(request.url).searchParams.get('v') === source.key;
   return new Response(bytes, {
     status: 200,
@@ -58,7 +59,7 @@ export async function GET(request: Request, { params }: RouteContext): Promise<R
       'content-type': type,
       'content-length': String(bytes.byteLength),
       'cache-control': keyed
-        ? 'public, max-age=31536000, immutable'
+        ? 'public, max-age=31536000, s-maxage=31536000, immutable'
         : 'public, max-age=3600, s-maxage=86400',
       'x-content-type-options': 'nosniff',
       'content-security-policy': "default-src 'none'; sandbox",

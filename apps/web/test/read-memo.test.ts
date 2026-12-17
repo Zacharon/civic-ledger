@@ -90,6 +90,10 @@ describe('CDN caching of snapshot pages', () => {
     expect(cdnCacheValue(page('/api/v1/people.get'), snapshot)).toBeNull();
     expect(cdnCacheValue(page('/api/health'), snapshot)).toBeNull();
     expect(cdnCacheValue(page('/people/x/portrait'), snapshot)).toBeNull();
+    expect(
+      cdnCacheValue(page('/directory/photo/00240593-7a31-4725-8c31-c723115732bb'), snapshot),
+    ).toBeNull();
+    expect(cdnCacheValue(page('/directory'), snapshot)).not.toBeNull();
     expect(cdnCacheValue(page('/explore', { rsc: '1' }), snapshot)).toBeNull();
     expect(cdnCacheValue(page('/explore', { 'next-router-prefetch': '1' }), snapshot)).toBeNull();
     expect(cdnCacheValue(page('/explore', { authorization: 'Basic x' }), snapshot)).toBeNull();
