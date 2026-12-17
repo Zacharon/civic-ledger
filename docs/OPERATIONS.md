@@ -228,6 +228,9 @@ Token bucket per client address and rule, enforced in `apps/web/proxy.ts` (Next 
 `proxy`) for every page and every `/api/*` path except Next's static assets;
 `OPTIONS` preflights and `/api/live` are free.
 
+Before the bucket is charged, the proxy refuses known AI-training and bulk SEO crawlers with
+`403` (`src/server/crawler-guard.ts`), except on `/robots.txt`, `/api/health` and `/api/live`.
+
 | Rule | Paths | Burst / sustained |
 |---|---|---|
 | `evaluate` | `/api/v1/frameworks.evaluate` | 10 / 10 per minute |
