@@ -15,6 +15,13 @@ export {
 export * from './capabilities/attendance';
 export * from './capabilities/chamber';
 export * from './capabilities/curated';
+export {
+  type DirectoryPhoto,
+  DirectoryPhotoSchema,
+  directoryPhoto,
+  directoryPhotoCoverage,
+  directoryPhotoSource,
+} from './capabilities/directory-photos';
 export * from './capabilities/districts';
 export * from './capabilities/explainers';
 export * from './capabilities/explore';

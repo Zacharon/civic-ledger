@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import Link from 'next/link';
 import { PartyChip } from '@/components/party-chip';
+import { PortraitThumb } from '@/components/portrait-thumb';
 import { profileHref } from '@/lib/compare-list';
 import { COLUMN_GROUPS, type ColumnDef, type ExploreRow } from '@/lib/explore-columns';
 import { type ExploreState, nextSort, type SortTerm, serializeExplore } from '@/lib/explore-params';
@@ -110,18 +111,23 @@ export function ExploreTable({ rows, columns, state, sort, caption }: Props) {
           {rows.map((row) => (
             <tr key={row.slug} className="xt-row" data-slug={row.slug}>
               <th scope="row" className="xt-name">
-                <Link
-                  href={profileHref(row.slug, state.compare)}
-                  className="link-quiet block max-w-64 truncate"
-                  title={row.fullName}
-                >
-                  {row.fullName}
-                </Link>
-                {row.isCurrent ? null : (
-                  <span className="block text-xs font-normal text-ink-3">
-                    {formerLabel(row, 'Former')}
+                <span className="flex items-center gap-3">
+                  <PortraitThumb url={row.portraitUrl} />
+                  <span className="min-w-0">
+                    <Link
+                      href={profileHref(row.slug, state.compare)}
+                      className="link-quiet block max-w-64 truncate"
+                      title={row.fullName}
+                    >
+                      {row.fullName}
+                    </Link>
+                    {row.isCurrent ? null : (
+                      <span className="block text-xs font-normal text-ink-3">
+                        {formerLabel(row, 'Former')}
+                      </span>
+                    )}
                   </span>
-                )}
+                </span>
               </th>
               <td className="xt-cell-start">
                 <PartyChip party={row.party} />

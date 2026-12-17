@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { type ReactNode, Suspense } from 'react';
@@ -215,11 +216,13 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
               label={card.moneyCycle ? `Raised, ${card.moneyCycle}` : 'Raised'}
               value={formatCents(card.totalReceiptsCents, { compact: true })}
               raw={['totalReceiptsCents', card.totalReceiptsCents]}
+              section="money"
             />
             <Fact
               label="From PACs"
               value={formatShare(card.pacShare)}
               raw={['pacShare', card.pacShare]}
+              section="money"
             />
             <Fact
               label={
@@ -229,12 +232,14 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
               }
               value={formatShare(card.smallDollarShare)}
               raw={['smallDollarShare', card.smallDollarShare]}
+              section="money"
             />
             <Fact
               label="Missed votes"
               value={formatShare(card.missedVoteRate)}
               empty={card.isCurrent ? 'No data' : 'No votes loaded'}
               raw={['missedVoteRate', card.missedVoteRate]}
+              section="votes"
             />
             <Fact
               label={
@@ -249,6 +254,7 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
               }
               empty={card.isCurrent ? 'No data' : 'No votes loaded'}
               raw={['dwNominateDim1', card.dwNominateDim1]}
+              section="scores"
             />
             <Fact
               label="Promises kept"
@@ -264,12 +270,30 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
               }
               empty={card.promisesRated === null ? 'None tracked' : 'None rated yet'}
               raw={['promiseKeptRate', card.promiseKeptRate]}
+              section="promises"
             />
           </dl>
           <p className="mt-2 text-xs text-ink-3">
-            Summary from the ledger table, rebuilt {formatDate(card.refreshedAt)}. Details and
-            sources in each section below.
+            Summary from the ledger table, rebuilt {formatDate(card.refreshedAt)}. Select a figure
+            for its details and sources.
           </p>
+          {/*
+           * From 1024px the Source records panel stands beside the header and pushes the section
+           * links below its full length, so the header carries the same links. Below 1024px that
+           * panel is folded and the section links follow the header directly.
+           */}
+          <nav aria-label="Jump to a section" className="mt-6 hidden lg:block">
+            <p className="text-sm font-semibold text-ink">Jump to</p>
+            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              {SECTIONS.map((s) => (
+                <li key={s.id}>
+                  <a href={`#${s.id}`} className="link inline-flex min-h-11 items-center">
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </header>
 
         <section aria-labelledby="evidence-title" className="min-w-0 lg:col-span-4 lg:pt-10">
@@ -281,39 +305,48 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
               Official records for this member, and the sources behind the header.
             </p>
             <MemberDistrictMap slug={slug} />
-            {identifiers.length > 0 ? (
-              <ol className="mt-4 border-t border-rule">
-                {identifiers.map((id, i) => {
-                  const link = IDENTIFIER_LINKS[id.scheme];
-                  // Demo identifiers are invented: no link to a real record page.
-                  const href = link && !DEMO_BUILD ? safeHref(link.href(id.value)) : null;
-                  return (
-                    <li
-                      key={`${id.scheme}-${id.value}`}
-                      className="flex gap-3 border-b border-rule py-3 text-sm"
-                    >
-                      <span aria-hidden="true" className="num pt-0.5 text-xs text-ink-3">
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-                      <span className="min-w-0">
-                        {href && link ? (
-                          <a className="link font-semibold" href={href} rel="noreferrer">
-                            {link.label}
-                          </a>
-                        ) : (
-                          <span className="font-semibold">{id.scheme}</span>
-                        )}
-                        <span className="num mt-0.5 block break-all text-ink-3">{id.value}</span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            ) : (
-              <p className="mt-4 border-t border-rule pt-3 text-sm text-ink-3">
-                No external record identifiers on file for this member.
-              </p>
-            )}
+            {/* Record links fold below 1024px, where this panel sits between the header and the section links. */}
+            <input id="evidence-fold" type="checkbox" className="evidence-fold-toggle sr-only" />
+            <label htmlFor="evidence-fold" className="fold-label evidence-fold-label mt-4">
+              Show record links
+              <ChevronDown aria-hidden="true" strokeWidth={1.75} className="fold-chevron size-4" />
+            </label>
+            <div className="evidence-fold-body">
+              {identifiers.length > 0 ? (
+                <ol className="mt-4 border-t border-rule">
+                  {identifiers.map((id, i) => {
+                    const link = IDENTIFIER_LINKS[id.scheme];
+                    // Demo identifiers are invented: no link to a real record page.
+                    const href = link && !DEMO_BUILD ? safeHref(link.href(id.value)) : null;
+                    return (
+                      <li
+                        key={`${id.scheme}-${id.value}`}
+                        className="flex gap-3 border-b border-rule py-3 text-sm"
+                      >
+                        <span aria-hidden="true" className="num pt-0.5 text-xs text-ink-3">
+                          {String(i + 1).padStart(2, '0')}
+                        </span>
+                        <span className="min-w-0">
+                          {href && link ? (
+                            <a className="link font-semibold" href={href} rel="noreferrer">
+                              {link.label}
+                            </a>
+                          ) : (
+                            <span className="font-semibold">{id.scheme}</span>
+                          )}
+                          <span className="num mt-0.5 block break-all text-ink-3">{id.value}</span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <p className="mt-4 border-t border-rule pt-3 text-sm text-ink-3">
+                  No external record identifiers on file for this member.
+                </p>
+              )}
+            </div>
+            {/* Outside the fold: the header's source marks must reach a visible list at every width. */}
             <SourceList notes={headerNotes} title="Sources for the header" />
           </div>
         </section>
@@ -380,19 +413,28 @@ function Fact({
   value,
   empty = 'No data',
   raw,
+  section,
 }: {
   label: string;
   value: ReactNode;
   empty?: string;
   raw: [field: string, value: number | null];
+  /** The section below that explains this figure; the label links to it. */
+  section: (typeof SECTIONS)[number]['id'];
 }) {
+  const target = SECTIONS.find((s) => s.id === section);
   return (
     <div
       data-fact={raw[0]}
       data-value={JSON.stringify(raw[1])}
       className="border-b border-rule py-4"
     >
-      <dt className="text-sm text-ink-2">{label}</dt>
+      <dt className="text-sm text-ink-2">
+        <a href={`#${section}`} className="link-quiet underline decoration-rule underline-offset-4">
+          {label}
+          <span className="sr-only">, see {target?.label}</span>
+        </a>
+      </dt>
       <dd className="num mt-1 text-xl font-semibold">
         {value ?? <span className="text-base font-normal text-ink-3">{empty}</span>}
       </dd>

@@ -1,5 +1,5 @@
-import { type Db, personCard, personCardScorecard } from '@civic-ledger/db';
-import { asc, eq, getViewSelectedFields, inArray, type SQL, sql } from 'drizzle-orm';
+import { type Db, personCard, personCardScorecard, personPortrait } from '@civic-ledger/db';
+import { and, asc, eq, getViewSelectedFields, inArray, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   CentsSchema,
@@ -13,6 +13,7 @@ import {
   SlugSchema,
   StateCodeSchema,
 } from '../schemas/common';
+import { portraitPath, VARIANT_FOR_SIZE } from './portraits';
 
 /**
  * `current`: the person's latest term covers today (start <= today < end; no end = open).
@@ -77,6 +78,12 @@ export const PersonCardRowSchema = z.object({
   promisesRated: z.int().nullable(),
   promiseKeptRate: ShareSchema.nullable(),
   scorecards: z.array(ScorecardCellSchema).describe('Latest score per cleared publisher'),
+  portraitUrl: z
+    .string()
+    .nullable()
+    .describe(
+      'Official portrait, 225 px wide, site-relative (people.portrait); null when none is on file',
+    ),
   refreshedAt: IsoDateTimeSchema,
 });
 export type PersonCardRow = z.infer<typeof PersonCardRowSchema>;
@@ -128,11 +135,14 @@ export async function selectCards(db: Db, query: CardQuery): Promise<PersonCardR
   if (query.limit !== undefined) builder = builder.limit(query.limit);
   if (query.offset !== undefined) builder = builder.offset(query.offset);
   const cards = await builder;
-  const scorecards = await scorecardsByPerson(
-    db,
-    cards.map((c) => c.personId),
+  const ids = cards.map((c) => c.personId);
+  const [scorecards, portraits] = await Promise.all([
+    scorecardsByPerson(db, ids),
+    portraitsByPerson(db, ids),
+  ]);
+  return cards.map((card) =>
+    toRow(card, scorecards.get(card.personId) ?? [], portraits.get(card.personId) ?? null),
   );
-  return cards.map((card) => toRow(card, scorecards.get(card.personId) ?? []));
 }
 
 export async function countCards(db: Db, where: SQL | undefined): Promise<number> {
@@ -154,8 +164,14 @@ export async function findCard(
     .where(eq(personCard.slug, slug))
     .limit(1);
   if (!card) return undefined;
-  const scorecards = await scorecardsByPerson(db, [card.personId]);
-  return { personId: card.personId, row: toRow(card, scorecards.get(card.personId) ?? []) };
+  const [scorecards, portraits] = await Promise.all([
+    scorecardsByPerson(db, [card.personId]),
+    portraitsByPerson(db, [card.personId]),
+  ]);
+  return {
+    personId: card.personId,
+    row: toRow(card, scorecards.get(card.personId) ?? [], portraits.get(card.personId) ?? null),
+  };
 }
 
 async function scorecardsByPerson(
@@ -175,11 +191,34 @@ async function scorecardsByPerson(
   return byPerson;
 }
 
+/** 1x (225 px) portrait address per person; absent when no 1x file is on file. */
+async function portraitsByPerson(db: Db, personIds: number[]): Promise<Map<number, string>> {
+  const byPerson = new Map<number, string>();
+  if (personIds.length === 0) return byPerson;
+  const files = await db
+    .select({
+      personId: personPortrait.personId,
+      slug: personCard.slug,
+      sha256: personPortrait.sha256,
+    })
+    .from(personPortrait)
+    .innerJoin(personCard, eq(personCard.personId, personPortrait.personId))
+    .where(
+      and(
+        inArray(personPortrait.personId, personIds),
+        eq(personPortrait.variant, VARIANT_FOR_SIZE[225]),
+      ),
+    );
+  for (const file of files) byPerson.set(file.personId, portraitPath(file.slug, 225, file.sha256));
+  return byPerson;
+}
+
 function toRow(
   { personId: _personId, refreshedAt, ...card }: CardRecord,
   scorecards: PersonCardRow['scorecards'],
+  portraitUrl: string | null,
 ): PersonCardRow {
-  return { ...card, scorecards, refreshedAt: refreshedAt.toISOString() };
+  return { ...card, scorecards, portraitUrl, refreshedAt: refreshedAt.toISOString() };
 }
 
 /** Escapes LIKE wildcards so user text matches literally. */

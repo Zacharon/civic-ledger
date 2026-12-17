@@ -1,4 +1,11 @@
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  directoryPhoto,
+  directoryPhotoCoverage,
+  directoryPhotoSource,
+} from '../src/capabilities/directory-photos';
+import edition from '../src/capabilities/directory-photos.json';
 import { dispatch } from '../src/dispatch';
 import { useSeededDb } from './helpers';
 
@@ -115,5 +122,51 @@ describe('directory.list • December public edition', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+  it('states photo coverage from the served edition, with no CC BY photo uncredited', () => {
+    const coverage = directoryPhotoCoverage();
+    expect(coverage).toEqual({ photos: 3320, linked: 6910, retrieved: '2026-12-16' });
+    const rows = JSON.parse(
+      gunzipSync(Buffer.from(edition.records, 'base64')).toString(),
+    ) as Array<{
+      licence: string;
+      licenceUrl: string | null;
+      credit: string | null;
+    }>;
+    expect(rows).toHaveLength(coverage.photos);
+    const noOne = /^(n\/a|unknown|unattributed|anonymous|own work|public domain)$/i;
+    for (const row of rows) {
+      expect(row.licence).toMatch(/^(Public domain|CC0( 1\.0)?|CC BY(-SA)? [0-9.]+)$/);
+      if (row.licence.startsWith('CC BY')) {
+        expect(row.credit, row.licence).toBeTruthy();
+        expect(row.credit).not.toMatch(noOne);
+        expect(row.licenceUrl).toMatch(/^https:\/\//);
+      }
+    }
+  });
+  it('credits a Wikipedia photo on a state officeholder and on no other row', async () => {
+    const person = '00240593-7a31-4725-8c31-c723115732bb';
+    const source = directoryPhotoSource(person);
+    expect(source?.thumb).toBe(
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Leon_Lillie.jpg/250px-Leon_Lillie.jpg',
+    );
+    const rows = (await find({ q: 'Leon Lillie', state: 'MN', kind: 'Officeholder' })).items;
+    const row = rows.find((r) => r.id.startsWith(`ocd-person/${person}#`));
+    expect(row?.photo).toMatchObject({
+      url: `/directory/photo/${person}?v=${source?.key}`,
+      article: 'https://en.wikipedia.org/wiki/Leon_Lillie',
+      file: 'https://commons.wikimedia.org/wiki/File:Leon_Lillie.jpg',
+      licence: 'CC BY 2.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/2.0',
+      credit: 'Office of Governor Mark Dayton & Lt. Governor Tina Smith',
+      retrieved: '2026-12-16',
+    });
+    expect(source?.key).toMatch(/^[0-9a-f]{12}$/);
+    const filings = await find({ kind: 'Candidate', state: 'WA' });
+    expect(filings.items.length).toBeGreaterThan(0);
+    expect(filings.items.every((r) => r.photo === null)).toBe(true);
+    expect(directoryPhoto('ocd-person/not-a-uuid#0')).toBeNull();
+    expect(directoryPhotoSource('../etc/passwd')).toBeNull();
+    expect(directoryPhotoSource('00000000-0000-0000-0000-000000000000')).toBeNull();
   });
 });

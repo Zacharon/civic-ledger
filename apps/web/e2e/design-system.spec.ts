@@ -130,3 +130,20 @@ test('vote fills use the vote tokens, not party colors', async ({ page }) => {
     expect(colors.party, key).not.toContain(actual);
   }
 });
+
+test('every summary label and Jump to link on a member record lands on a rendered section', async ({
+  page,
+}) => {
+  await page.goto('/people/avery-ashvale');
+  const links = page.locator(
+    'dl [data-fact] dt a[href^="#"], nav[aria-label="Jump to a section"] a[href^="#"]',
+  );
+  const hrefs = await links.evaluateAll((all) => all.map((a) => a.getAttribute('href') ?? ''));
+  expect(hrefs.length).toBeGreaterThan(7);
+  for (const href of new Set(hrefs)) {
+    await expect(page.locator(href), href).toHaveCount(1);
+  }
+  await page.locator('nav[aria-label="Jump to a section"] a[href="#votes"]').click();
+  await expect(page).toHaveURL(/#votes$/);
+  await expect(page.locator('#votes')).toBeInViewport();
+});

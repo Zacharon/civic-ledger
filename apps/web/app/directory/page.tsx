@@ -1,6 +1,9 @@
+import { directoryPhotoCoverage } from '@civic-ledger/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { PortraitThumb } from '@/components/portrait-thumb';
 import { DEMO_BUILD } from '@/lib/demo';
+import { STATE_NAMES } from '@/lib/states';
 import { readOrInvalid } from '@/server/capabilities';
 
 export const metadata = { title: 'State and local records' };
@@ -32,7 +35,12 @@ export default async function Directory({
         </Link>
       </section>
     );
-  const { items, total, next, retrieved, states } = result.data;
+  const { total, retrieved, states } = result.data;
+  // With no filter the full list is tens of thousands of mixed records in name order, which
+  // helps nobody find a person: the page offers the states and the search instead.
+  const browsing = query.size > 0;
+  const items = browsing ? result.data.items : [];
+  const next = browsing ? result.data.next : null;
   function page(n: number) {
     const url = new URLSearchParams(query);
     url.set('offset', String(n));
@@ -242,14 +250,42 @@ export default async function Directory({
           </ul>
         </details>
       )}
+      {query.size === 0 ? (
+        <section aria-labelledby="by-state" className="mt-6 border-t-2 border-ink pt-5">
+          <h2 id="by-state" className="section-title">
+            Officials by state
+          </h2>
+          <p className="mt-1 max-w-3xl text-ink-2">
+            Choose a state to see its legislators, statewide officials and the local officials on
+            file, or search by name above.
+          </p>
+          <ul className="mt-4 grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-5">
+            {states
+              .filter((code) => STATE_NAMES[code])
+              .map((code) => (
+                <li key={code} className="border-b border-rule">
+                  <Link
+                    className="link-quiet flex min-h-11 items-center"
+                    href={`/directory?${new URLSearchParams({ state: code, kind: 'Officeholder' })}`}
+                  >
+                    {STATE_NAMES[code]}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink py-4">
         <strong className="num">
           {items.length ? `${offset + 1}–${offset + items.length} of ` : ''}
           {total.toLocaleString('en-US')} records
+          {browsing ? '' : ' on file. Choose a state or search to list them.'}
         </strong>
-        <Link className="text-sm underline" href="/directory">
-          Clear filters
-        </Link>
+        {browsing ? (
+          <Link className="text-sm underline" href="/directory">
+            Clear filters
+          </Link>
+        ) : null}
       </div>
       <details className="border-b border-rule py-3 text-sm text-ink-2">
         <summary className="cursor-pointer font-semibold">What counts as a record?</summary>
@@ -265,8 +301,9 @@ export default async function Directory({
           identified. Other includes special districts and filings without a clear level. Filing
           year excludes officeholders. Missing places have no confirmed coverage here.
         </p>
+        {DEMO_BUILD ? null : <PhotoCoverage />}
       </details>
-      {!items.length && (
+      {browsing && !items.length && (
         <p className="py-10">
           No records on this page. Try fewer filters or{' '}
           <Link href="/directory" className="underline">
@@ -281,28 +318,50 @@ export default async function Directory({
             key={r.id}
             className="grid gap-3 border-b border-rule py-5 hover:bg-surface md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-6"
           >
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-accent">
-                {r.kind} {r.year} · {r.state}
+            <div className={r.kind === 'Officeholder' ? 'flex min-w-0 gap-4' : 'min-w-0'}>
+              {r.kind === 'Officeholder' ? (
+                <PortraitThumb url={r.photo?.url ?? null} size="md" />
+              ) : null}
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-accent">
+                  {r.kind} {r.year} · {r.state}
+                </div>
+                <h2 className="mt-1 text-xl leading-tight font-semibold wrap-anywhere">{r.name}</h2>
+                <a
+                  href={r.url}
+                  className="mt-2 inline-block text-sm text-ink-2 underline underline-offset-4"
+                >
+                  {r.source === 'pdc'
+                    ? `WA disclosure · ${r.id}`
+                    : r.source === 'king'
+                      ? 'King County Council'
+                      : r.kind === 'Historical' || r.kind === 'Election'
+                        ? `Candidate source · ${r.retrieved}`
+                        : r.kind === 'Filing'
+                          ? `${/\.(zip|xlsx|txt|csv)$/i.test(r.url) ? 'Download source file' : 'Publisher'} · ${r.retrieved}`
+                          : r.retrieved
+                            ? `Official roster · ${r.retrieved}`
+                            : 'Open States'}{' '}
+                  ↗
+                </a>
+                {r.photo ? (
+                  <p className="mt-1 text-xs text-ink-3" data-photo-credit>
+                    Photo: {r.photo.credit ?? 'author not stated'} ·{' '}
+                    {r.photo.licenceUrl ? (
+                      <a className="underline underline-offset-2" href={r.photo.licenceUrl}>
+                        {r.photo.licence}
+                      </a>
+                    ) : (
+                      r.photo.licence
+                    )}{' '}
+                    ·{' '}
+                    <a className="underline underline-offset-2" href={r.photo.file}>
+                      file page
+                    </a>{' '}
+                    via Wikipedia
+                  </p>
+                ) : null}
               </div>
-              <h2 className="mt-1 text-xl leading-tight font-semibold wrap-anywhere">{r.name}</h2>
-              <a
-                href={r.url}
-                className="mt-2 inline-block text-sm text-ink-2 underline underline-offset-4"
-              >
-                {r.source === 'pdc'
-                  ? `WA disclosure · ${r.id}`
-                  : r.source === 'king'
-                    ? 'King County Council'
-                    : r.kind === 'Historical' || r.kind === 'Election'
-                      ? `Candidate source · ${r.retrieved}`
-                      : r.kind === 'Filing'
-                        ? `${/\.(zip|xlsx|txt|csv)$/i.test(r.url) ? 'Download source file' : 'Publisher'} · ${r.retrieved}`
-                        : r.retrieved
-                          ? `Official roster · ${r.retrieved}`
-                          : 'Open States'}{' '}
-                ↗
-              </a>
             </div>
             <div>
               <div className="font-medium">{r.office}</div>
@@ -377,5 +436,18 @@ export default async function Directory({
         )}
       </nav>
     </section>
+  );
+}
+
+/** Photos follow what Wikipedia has, so how many officeholders have one is stated, not implied. */
+function PhotoCoverage() {
+  const { photos, linked } = directoryPhotoCoverage();
+  return (
+    <p className="mt-2 max-w-3xl" data-photo-coverage>
+      Photos: {photos.toLocaleString('en-US')} of the {linked.toLocaleString('en-US')} state
+      officeholders whose Open States record links a Wikipedia article have a freely licensed lead
+      photo there. A blank frame means none was found, not that anything is wrong with the record.
+      Candidates and filings never show photos.
+    </p>
   );
 }

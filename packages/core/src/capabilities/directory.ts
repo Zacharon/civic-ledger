@@ -2,6 +2,7 @@ import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { defineCapability } from '../capability';
 import edition from './directory-data.json';
+import { DirectoryPhotoSchema, directoryPhoto } from './directory-photos';
 import elections from './election-edition.json';
 import filingEditions from './filing-editions.json';
 import portals from './finance-portals.json';
@@ -399,7 +400,14 @@ export const directoryList = defineCapability({
     retrieved: z.string(),
     total: z.number(),
     states: z.array(z.string()),
-    items: z.array(record.extend({ url: z.string() })),
+    items: z.array(
+      record.extend({
+        url: z.string(),
+        photo: DirectoryPhotoSchema.nullable().describe(
+          'Officeholders only: a freely licensed Wikipedia lead photo with its licence and credit, or null',
+        ),
+      }),
+    ),
     next: z.number().nullable(),
   }),
   async handler(_ctx, input) {
@@ -439,7 +447,11 @@ export const directoryList = defineCapability({
       retrieved: edition.retrieved,
       total: matches.length,
       states: [...new Set(rows.map((r) => r.row.state))].sort(),
-      items: matches.slice(input.offset, end).map(({ row }) => ({ ...row, url: sourceUrl(row) })),
+      items: matches.slice(input.offset, end).map(({ row }) => ({
+        ...row,
+        url: sourceUrl(row),
+        photo: row.kind === 'Officeholder' ? directoryPhoto(row.id) : null,
+      })),
       next: end < matches.length ? end : null,
     };
   },

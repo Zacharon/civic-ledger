@@ -9,6 +9,20 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 ### Added
 
+- Member photos beside names in lists: the Explore table and phone cards, the Home "Congress at a
+  glance" table and Compare headers show each member's official portrait at list size, or the
+  same empty frame when none is on file. Member rows (`explore.table`, `people.get` `card`,
+  `people.compare`) carry `portraitUrl`. Race pages still show no photos.
+- Easier navigation on a member record: each summary figure links to the section that explains
+  it, a "Jump to" list ends the header on wide screens, and the Source records panel folds below
+  1024px so the section links follow the header. "State and local" joins the main navigation,
+  which takes its own masthead row from 1024px.
+- State officeholder photos in the state and local directory: a freely licensed Wikipedia lead
+  photo for 3,320 officeholders, matched through the article their Open States record links, with
+  the author, licence and file page beside it (`directory.list` `photo`). Photos are served from
+  the site, so readers' browsers do not contact Wikimedia. `scripts/finance/wiki_photos.py`
+  collects a reviewed edition ([docs/wiki-photos.md](docs/wiki-photos.md)).
+- The state and local directory opens on a list of states; choosing one lists its officials.
 - Public snapshot build (D6, A101): `pnpm snapshot:build` loads every source with
   `pnpm ingest all` at build time, refuses to publish a failed or implausibly small load, packs
   the database as one 75.6 MiB archive (`apps/web/bundle-db.tar.gz` plus a checksummed

@@ -408,6 +408,25 @@
   .member-portrait-spacer {
     visibility: hidden;
   }
+  /* List-size portrait (components/portrait-thumb.tsx): the same 4:5 frame, contain, sunk tile. */
+  .portrait-thumb {
+    flex: none;
+    display: block;
+    width: 2rem;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    background: var(--surface-sunk);
+  }
+  .portrait-thumb-md {
+    width: 3rem;
+  }
+  .portrait-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
 
   /* In-page section navigation (anchor links, not tabs). */
   .section-nav {
@@ -772,6 +791,38 @@
     .filter-fold,
     .fold-toggle:checked ~ .filter-fold {
       display: contents;
+    }
+  }
+
+  /*
+   * Source records on a member record: the same fold, until 1024px. Below that width the panel
+   * stacks between the header and the section links, so it starts closed.
+   */
+  .evidence-fold-body {
+    display: none;
+  }
+  .evidence-fold-toggle:checked ~ .evidence-fold-body {
+    display: block;
+  }
+  .evidence-fold-toggle:checked + .fold-label .fold-chevron {
+    transform: rotate(180deg);
+  }
+  .evidence-fold-toggle:focus-visible + .fold-label {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  @media (min-width: 768px) {
+    .evidence-fold-label {
+      display: flex;
+    }
+  }
+  @media (min-width: 1024px) {
+    .evidence-fold-toggle,
+    .evidence-fold-label {
+      display: none;
+    }
+    .evidence-fold-body {
+      display: block;
     }
   }
 

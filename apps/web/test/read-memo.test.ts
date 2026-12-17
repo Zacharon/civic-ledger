@@ -103,6 +103,8 @@ describe('CDN caching of snapshot pages', () => {
       expect(matches(path), path).toBe(false);
     }
     expect(matches('/people/x/portrait')).toBe(false);
+    expect(matches('/directory/photo/00240593-7a31-4725-8c31-c723115732bb')).toBe(false);
+    expect(matches('/directory')).toBe(true);
   });
 
   it('reads the same build switches as src/lib/demo.ts and is wired into next.config.ts', () => {

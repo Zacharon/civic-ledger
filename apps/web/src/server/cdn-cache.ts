@@ -10,16 +10,17 @@
  * `Vercel-CDN-Cache-Control` is read only by Vercel's CDN and stripped before the response
  * leaves it. Only full HTML page loads are cached: React Server Component requests (client
  * navigation and prefetch) share the URL but not the body, so they are left alone, as are
- * `/api/*` (its own cache classes), `/_next/*`, portraits (their own ETag rules), requests
- * with credentials or cookies, and private sites. Route headers are fixed at build time, so
+ * `/api/*` (its own cache classes), `/_next/*`, portraits (their own ETag rules), directory
+ * photos (their own keyed rules, and a failed fetch must not be kept), requests with
+ * credentials or cookies, and private sites. Route headers are fixed at build time, so
  * the build's environment decides: changing `SITE_ACCESS` needs a redeploy.
  */
 
 export const CDN_CACHE_HEADER = 'Vercel-CDN-Cache-Control';
 export const CDN_CACHE_VALUE = 'max-age=3600, stale-while-revalidate=86400';
 
-/** Every path except `/api`, `/api/*`, `/_next/*` and `.../portrait`. */
-export const CDN_CACHE_SOURCE = '/:path((?!api(?:/|$)|_next/|.*/portrait$).*)';
+/** Every path except `/api`, `/api/*`, `/_next/*`, `/directory/photo/*` and `.../portrait`. */
+export const CDN_CACHE_SOURCE = '/:path((?!api(?:/|$)|_next/|directory/photo/|.*/portrait$).*)';
 
 /** Requests carrying any of these are never given the CDN rule. */
 export const CDN_CACHE_SKIP_HEADERS = [

@@ -41,6 +41,29 @@ describe('people.get@1 portrait', () => {
   });
 });
 
+describe('portraitUrl on member rows', () => {
+  it('is the people.get portrait address in every list capability, or null without a file', async () => {
+    if (!withPortrait || !without)
+      throw new Error('seed lacks a member with or without a portrait');
+    const slugs = [withPortrait.slug, without.slug];
+    const [profile, table, compare, card] = await Promise.all([
+      dispatch('people.get', { slug: withPortrait.slug }, db.ctx()),
+      dispatch('explore.table', { filters: { scope: 'all' }, limit: 100 }, db.ctx()),
+      dispatch('people.compare', { slugs }, db.ctx()),
+      dispatch('people.get', { slug: without.slug }, db.ctx()),
+    ]);
+    const url = profile.portrait?.url;
+    expect(url).toMatch(/^\/people\/[a-z0-9-]+\/portrait\?size=225&v=[0-9a-f]{12}$/);
+    expect(profile.card.portraitUrl).toBe(url);
+    expect(card.card.portraitUrl).toBeNull();
+    const row = (slug: string) => table.rows.find((r) => r.slug === slug);
+    expect(row(withPortrait.slug)?.portraitUrl).toBe(url);
+    expect(row(without.slug)).toBeDefined();
+    expect(row(without.slug)?.portraitUrl).toBeNull();
+    expect(compare.people.map((p) => p.portraitUrl)).toEqual([url, null]);
+  });
+});
+
 describe('people.portrait@1', () => {
   it('is a public binary read capability', () => {
     expect(registry['people.portrait']).toMatchObject({

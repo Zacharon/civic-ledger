@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/explore', label: 'Explore' },
   { href: '/compare', label: 'Compare' },
   { href: '/races', label: 'Races' },
+  { href: '/directory', label: 'State and local' },
   { href: '/policy', label: 'Policy areas' },
   { href: '/frameworks', label: 'Frameworks' },
   { href: '/sources', label: 'Sources' },
@@ -17,7 +18,7 @@ const LINKS = [
 
 /**
  * One line from 768px. Below that, a native <details> menu shows every destination at once
- * (seven links never fit a phone row) and works before hydration and without JavaScript.
+ * (eight links never fit a phone row) and works before hydration and without JavaScript.
  */
 export function NavLinks() {
   const pathname = usePathname();
