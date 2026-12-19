@@ -6,7 +6,7 @@ The repository is `Zacharon/tabulist` (renamed 2026-12-14). Package names (`@civ
 
 ## Live site
 
-**[Open Tabulist](https://civic-ledger-amber.vercel.app)** (public beta)
+The hosted public beta is offline for now. The description below is how it behaves when it is up.
 
 The site serves real public records: current members of Congress, their roll-call votes, FEC campaign money and outside spending, bills, district maps and official portraits. Each production build loads them from the official sources listed below and ships them inside the deployment; a banner on every page gives the date they were loaded, and every figure links to its source. It runs on the free Vercel plan with no database server. See [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md) for how it is built and refreshed. A fictional-data demo build (`pnpm demo:build`) is still available for showing the site without real records.
 
