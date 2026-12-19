@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Boundary } from '@/components/boundary';
-import { DEMO_BUILD } from '@/lib/demo';
+import { DEMO_BUILD, STATIC_BUILD } from '@/lib/demo';
 import { formatDate } from '@/lib/format';
 import { read } from '@/server/capabilities';
 
@@ -63,13 +63,15 @@ export function SiteFooter() {
             </li>
           </ul>
         </nav>
-        <div className="space-y-2">
-          <p className="font-semibold text-ink">For agents and developers</p>
-          <p>
-            Every view here uses the same public capabilities available as JSON at{' '}
-            <code className="text-ink">/api/v1</code> and as MCP tools.
-          </p>
-        </div>
+        {STATIC_BUILD ? null : (
+          <div className="space-y-2">
+            <p className="font-semibold text-ink">For agents and developers</p>
+            <p>
+              Every view here uses the same public capabilities available as JSON at{' '}
+              <code className="text-ink">/api/v1</code> and as MCP tools.
+            </p>
+          </div>
+        )}
       </div>
     </footer>
   );

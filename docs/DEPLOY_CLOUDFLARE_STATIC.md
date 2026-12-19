@@ -34,6 +34,7 @@ each). `STATIC_PROFILE_LIMIT=0` saves current members' profiles only.
 | Explore, Compare, State and local, PACs and parties, Campaign payments | The same page components, run in the browser (`apps/web/static-copy/client.tsx`) |
 | Filtered Races, Policy and Frameworks addresses | One saved file each; a small Worker (`static-copy/worker.js`) maps the query string to it |
 | Portraits | Saved files |
+| A comparison carried to a profile | `static-copy/profile.js` updates the compare button |
 
 The Worker runs only for `/races`, `/races/*`, `/policy/*` and `/frameworks`, which count against
 the free plan's 100,000 requests a day. Everything else is a plain file. The export fails if the
@@ -50,11 +51,12 @@ result passes the free plan's 20,000 files or 25 MiB per file.
 | Profile money: earlier election cycles | Newest cycle |
 | Building or editing a framework, and filtering its members | Not shown |
 | Comparing former members | Current members only |
-| `/api/v1` and the MCP server | Not available |
+| `/api/v1` and the MCP server | Not available, and the pages do not mention them |
 
 Restoring any of these needs a server or a data service.
 
 ## Refreshing the data
 
-Run the two commands again. Nothing rebuilds it on a schedule yet, and
+Run the two commands again. Who counts as a current member is fixed when the copy is built, so
+rebuild after a new Congress is seated (January 3). Nothing rebuilds it on a schedule yet, and
 `.github/workflows/refresh-site.yml` still targets Vercel.

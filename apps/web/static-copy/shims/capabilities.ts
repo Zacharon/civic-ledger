@@ -37,6 +37,11 @@ const local: Partial<Record<CapabilityName, () => Promise<Any>>> = {
 const notFound = (message: string) => new CapabilityError('not_found', message);
 
 async function run(name: CapabilityName, input: Any): Promise<Any> {
+  // The server's input rule; the in-browser table has no schema to enforce it.
+  if (name === 'explore.table' && input.filters?.district !== undefined && !input.filters.state)
+    throw new CapabilityError('invalid_input', 'district needs state', {
+      issues: [{ path: 'district', message: 'district needs state' }],
+    });
   const loader = local[name];
   if (loader) {
     const capability = await loader();
@@ -65,8 +70,9 @@ async function run(name: CapabilityName, input: Any): Promise<Any> {
   if (name === 'people.compare') {
     const slugs: string[] = input.slugs;
     const people = slugs.map(member);
+    // Not `not_found`: the page would say a member who exists was not found.
     if (people.some((p) => !p.isCurrent))
-      throw notFound('This static copy compares current members only');
+      throw new Error('This static copy compares current members only');
     const agreement = await data('agreement');
     return {
       people,

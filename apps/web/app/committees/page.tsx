@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DEMO_BUILD } from '@/lib/demo';
+import { DEMO_BUILD, STATIC_BUILD } from '@/lib/demo';
 import { readOrInvalid } from '@/server/capabilities';
 export const metadata = { title: 'Federal PACs and parties' };
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -169,9 +169,11 @@ export default async function Committees({
                 FEC · {r.id} ↗
               </a>
               <span className="ml-3 text-sm">{r.state ?? 'Mailing state unavailable'}</span>
-              <Link className="link ml-3 text-sm" href={`/payments?q=${r.id}`}>
-                View candidate contributions
-              </Link>
+              {STATIC_BUILD ? null : (
+                <Link className="link ml-3 text-sm" href={`/payments?q=${r.id}`}>
+                  View candidate contributions
+                </Link>
+              )}
               <h2 className="mt-1 text-lg font-semibold leading-tight wrap-anywhere">{r.name}</h2>
               <p className="mt-2 text-sm text-ink-2">
                 {r.future

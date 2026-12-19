@@ -24,6 +24,7 @@ import { dispatch } from '../../packages/core/src';
 import { peopleCompare } from '../../packages/core/src/capabilities/people';
 import { webDir } from '../site/bundle';
 import { bundleClient } from './client-bundle';
+import { brokenLinks } from './links';
 
 const dist = join(webDir, 'dist');
 const staticDir = join(webDir, 'static-copy');
@@ -158,6 +159,9 @@ function clean(html: string, path: string): string {
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
     .replace(/<link\b(?=[^>]*\bas="script")[^>]*>/g, '')
     .replace(/<link\b[^>]*rel="modulepreload"[^>]*>/g, '');
+  // A comparison carried in the address has to reach the profile's compare button.
+  if (path.startsWith('/people/'))
+    return out.replace('</head>', '<script defer src="/_static/profile.js"></script></head>');
   if (!CLIENT_PAGES.includes(path)) return out;
   return out.replace(
     '</head>',
@@ -262,6 +266,7 @@ cpSync(join(webDir, '.next', 'static'), join(dist, '_next', 'static'), {
   filter: (path) => statSync(path).isDirectory() || !/\.(js|map)$/.test(path),
 });
 await bundleClient(join(dist, '_static'));
+cpSync(join(webDir, 'static-copy', 'profile.js'), join(dist, '_static', 'profile.js'));
 // Hides the unfiltered saved page while a filtered one renders.
 write(
   '_static/pending.js',
@@ -304,6 +309,14 @@ if (files.length > MAX_FILES || large.length > 0) {
   console.error(
     `Over Cloudflare's asset limits: ${files.length} files; too large: ${large.map((f) => f.path).join(', ') || 'none'}`,
   );
+  process.exit(1);
+}
+// Former members left out by STATIC_PROFILE_LIMIT are expected to be missing.
+const broken = [...brokenLinks(dist)].filter(
+  ([url]) => !(process.env.STATIC_PROFILE_LIMIT && url.startsWith('/people/')),
+);
+if (broken.length > 0) {
+  console.error(`${broken.length} broken links, for example:`, broken.slice(0, 10));
   process.exit(1);
 }
 process.exit(0);

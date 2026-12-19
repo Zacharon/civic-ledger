@@ -69,7 +69,7 @@ export async function MoneySection({ slug, cycle }: { slug: string; cycle: numbe
         </nav>
       ) : null}
 
-      {!DEMO_BUILD && money.cycle === 2026 && (
+      {!DEMO_BUILD && !STATIC_BUILD && money.cycle === 2026 && (
         <Link
           className="link inline-block mb-4"
           href={`/payments?q=${encodeURIComponent(totals.fecCandidateId)}`}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { STATIC_BUILD } from '@/lib/demo';
 import { safeHref } from '@/lib/format';
 import { read } from '@/server/capabilities';
 
@@ -31,8 +32,10 @@ export default async function MethodologyPage() {
       <header className="max-w-3xl">
         <h1 className="page-title">Methodology</h1>
         <p className="mt-3 text-ink-2">
-          How each number is computed, where it comes from, and what it does not claim. The same
-          rules apply on this site, in the JSON API and in the MCP tools.
+          How each number is computed, where it comes from, and what it does not claim.
+          {STATIC_BUILD
+            ? null
+            : ' The same rules apply on this site, in the JSON API and in the MCP tools.'}
         </p>
       </header>
 
