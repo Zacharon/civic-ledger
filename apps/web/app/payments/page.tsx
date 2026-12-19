@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DEMO_BUILD } from '@/lib/demo';
+import { DEMO_BUILD, STATIC_BUILD } from '@/lib/demo';
 import { readOrInvalid } from '@/server/capabilities';
 export const metadata = { title: 'Campaign payments' };
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -17,7 +17,11 @@ export default async function Payments({
     if (typeof value === 'string' && value.trim()) query.set(key, value.trim());
   }
   const offset = Number(params.offset ?? 0);
-  const result = await readOrInvalid('payments.list', { ...Object.fromEntries(query), offset });
+  // Federal contributions are queried from the database, which a static copy does not have.
+  const unavailable = STATIC_BUILD && (query.get('source') ?? 'FEC') === 'FEC';
+  const result = unavailable
+    ? { ok: true as const, data: { items: [], next: null } }
+    : await readOrInvalid('payments.list', { ...Object.fromEntries(query), offset });
   if (!result.ok)
     return (
       <p className="page-frame py-8">
@@ -94,12 +98,20 @@ export default async function Payments({
           Reset filters
         </Link>
       </p>
-      {!items.length && (
+      {unavailable ? (
+        <p className="py-6">
+          This static copy cannot search federal contributions. Choose a state above, or search at{' '}
+          <a className="link" href="https://www.fec.gov/data/receipts/">
+            FEC.gov
+          </a>
+          .
+        </p>
+      ) : !items.length ? (
         <p className="py-6">
           No records here. Try another period, source or name. Missing records do not establish zero
           spending.
         </p>
-      )}
+      ) : null}
       <ul>
         {items.map((r) => (
           <li

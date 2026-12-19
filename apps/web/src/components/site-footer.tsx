@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Suspense } from 'react';
+import { Boundary } from '@/components/boundary';
 import { DEMO_BUILD } from '@/lib/demo';
 import { formatDate } from '@/lib/format';
 import { read } from '@/server/capabilities';
@@ -14,9 +14,9 @@ export function SiteFooter() {
             A non-partisan record of public data. Every number links to its source; every score
             names who made it and how.
           </p>
-          <Suspense fallback={null}>
+          <Boundary fallback={null}>
             <Freshness />
-          </Suspense>
+          </Boundary>
         </div>
         <nav aria-label="About the data">
           <ul className="md:space-y-2">

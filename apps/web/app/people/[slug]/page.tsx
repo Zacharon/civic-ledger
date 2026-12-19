@@ -1,7 +1,8 @@
 import { ChevronDown } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { type ReactNode, Suspense } from 'react';
+import type { ReactNode } from 'react';
+import { Boundary } from '@/components/boundary';
 import { CareerTimeline } from '@/components/charts/career-timeline';
 import { PositionStrip } from '@/components/charts/position-strip';
 import { MemberPortrait } from '@/components/member-portrait';
@@ -361,13 +362,13 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
       </nav>
 
       <div className="mt-10 min-w-0 space-y-16">
-        <Suspense fallback={<SectionFallback id="glance" title="At a glance" />}>
+        <Boundary fallback={<SectionFallback id="glance" title="At a glance" />}>
           <GlanceSection slug={slug} />
-        </Suspense>
-        <Suspense fallback={<SectionFallback id="money" title="Money" />}>
+        </Boundary>
+        <Boundary fallback={<SectionFallback id="money" title="Money" />}>
           <MoneySection slug={slug} cycle={Number.isInteger(cycle) ? cycle : null} />
-        </Suspense>
-        <Suspense fallback={<SectionFallback id="votes" title="Votes" />}>
+        </Boundary>
+        <Boundary fallback={<SectionFallback id="votes" title="Votes" />}>
           <VotesSection
             slug={slug}
             area={area}
@@ -375,16 +376,16 @@ export default async function PersonPage({ params, searchParams }: PageProps<'/p
             missedVoteRate={card.missedVoteRate}
             votesEligible={card.votesEligible}
           />
-        </Suspense>
-        <Suspense fallback={<SectionFallback id="scores" title="Scores" />}>
+        </Boundary>
+        <Boundary fallback={<SectionFallback id="scores" title="Scores" />}>
           <ScoresSection slug={slug} name={person.fullName} chamber={card.chamber} />
-        </Suspense>
-        <Suspense fallback={<SectionFallback id="promises" title="Promises" />}>
+        </Boundary>
+        <Boundary fallback={<SectionFallback id="promises" title="Promises" />}>
           <PromisesSection slug={slug} />
-        </Suspense>
-        <Suspense fallback={<SectionFallback id="platform" title="Platform and record" />}>
+        </Boundary>
+        <Boundary fallback={<SectionFallback id="platform" title="Platform and record" />}>
           <PlatformSection slug={slug} platform={platform} />
-        </Suspense>
+        </Boundary>
 
         <ProfileSection
           id="career"

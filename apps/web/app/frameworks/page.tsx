@@ -11,6 +11,7 @@ import { Pagination } from '@/components/pagination';
 import { PartyChip } from '@/components/party-chip';
 import { ScrollRegion } from '@/components/scroll-region';
 import { SourceList, SourceMark, SourceNotes } from '@/components/sources';
+import { STATIC_BUILD } from '@/lib/demo';
 import {
   formatDate,
   formatNumber,
@@ -152,9 +153,13 @@ export default async function FrameworksPage({ searchParams }: PageProps<'/frame
           <h2 id="choose" className="section-title">
             Choose a framework
           </h2>
-          <Link href="/frameworks?build=1#build" className="btn btn-secondary">
-            Build your own
-          </Link>
+          {STATIC_BUILD ? (
+            <p className="text-sm text-ink-2">Building your own needs the full site.</p>
+          ) : (
+            <Link href="/frameworks?build=1#build" className="btn btn-secondary">
+              Build your own
+            </Link>
+          )}
         </div>
         {list.items.length === 0 ? (
           <p className="mt-4 text-ink-2">
@@ -184,9 +189,11 @@ export default async function FrameworksPage({ searchParams }: PageProps<'/frame
                       {active ? 'Showing results' : 'Evaluate'}
                       <span className="sr-only"> {f.title}</span>
                     </Link>
-                    <Link href={copyHref(f)} className="btn btn-secondary">
-                      Edit a copy<span className="sr-only"> of {f.title}</span>
-                    </Link>
+                    {STATIC_BUILD ? null : (
+                      <Link href={copyHref(f)} className="btn btn-secondary">
+                        Edit a copy<span className="sr-only"> of {f.title}</span>
+                      </Link>
+                    )}
                   </div>
                 </li>
               );
@@ -391,7 +398,11 @@ function Results({
         </table>
       </ScrollRegion>
 
-      <form action="/frameworks#results" className="mt-10 flex flex-wrap items-end gap-3">
+      <form
+        action="/frameworks#results"
+        className={STATIC_BUILD ? 'hidden' : 'mt-10 flex flex-wrap items-end gap-3'}
+        hidden={STATIC_BUILD}
+      >
         {hidden.map(([k, v]) => (
           <input key={k} type="hidden" name={k} value={v} />
         ))}

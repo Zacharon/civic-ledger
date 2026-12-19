@@ -2,7 +2,7 @@ import { directoryPhotoCoverage } from '@civic-ledger/core';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PortraitThumb } from '@/components/portrait-thumb';
-import { DEMO_BUILD } from '@/lib/demo';
+import { DEMO_BUILD, STATIC_BUILD } from '@/lib/demo';
 import { STATE_NAMES } from '@/lib/states';
 import { readOrInvalid } from '@/server/capabilities';
 
@@ -301,7 +301,11 @@ export default async function Directory({
           identified. Other includes special districts and filings without a clear level. Filing
           year excludes officeholders. Missing places have no confirmed coverage here.
         </p>
-        {DEMO_BUILD ? null : <PhotoCoverage />}
+        {STATIC_BUILD ? (
+          <p className="mt-2 max-w-3xl">This static copy leaves out state officeholder photos.</p>
+        ) : DEMO_BUILD ? null : (
+          <PhotoCoverage />
+        )}
       </details>
       {browsing && !items.length && (
         <p className="py-10">

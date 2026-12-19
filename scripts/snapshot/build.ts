@@ -71,6 +71,9 @@ if (fromDb) {
   }
 }
 
+// The banner's "last loaded" date: when the newest ingest finished, which with `--from-db` is
+// earlier than this build.
+let loadedAt = new Date().toISOString();
 const handle = createDb({ kind: 'pglite', dataDir: buildDir });
 if (handle.kind !== 'pglite') throw new Error('The snapshot bundle is a PGlite database.');
 try {
@@ -79,6 +82,10 @@ try {
     'select distinct on (source_id) source_id as source, status from ingest_run order by source_id, id desc',
   );
   console.table(counts);
+  const [latest] = (
+    await handle.client.query<{ at: Date | null }>('select max(finished_at) as at from ingest_run')
+  ).rows;
+  if (latest?.at) loadedAt = new Date(latest.at).toISOString();
   const problems = checkSnapshot(counts, runs.rows);
   if (problems.length > 0) {
     console.error(`Refusing the snapshot build:\n- ${problems.join('\n- ')}`);
@@ -88,18 +95,23 @@ try {
   // 80 MiB of the 106 MiB of portraits; pages fall back to the 225x275 file without them.
   await handle.client.exec(`delete from person_portrait where variant = '450x550'`);
   await handle.client.exec('VACUUM FULL');
+  // PGlite has no autovacuum, so without this the planner has no statistics and a member
+  // profile takes tens of seconds instead of about one.
+  await handle.client.exec('ANALYZE');
   await handle.client.exec('CHECKPOINT');
 } finally {
   await handle.close();
 }
 
+// `--static`: pages built to be saved as files by scripts/static/build.ts.
+if (process.argv.includes('--static')) process.env.NEXT_PUBLIC_CIVIC_LEDGER_STATIC = '1';
 await writeBundle('snapshot', async (query) => {
   const problems = checkSnapshot(await countTables(query), [], SNAPSHOT_FLOORS, false);
   if (problems.length > 0) throw new Error(`The packed snapshot lost rows: ${problems.join('; ')}`);
 });
 nextBuild({
   NEXT_PUBLIC_CIVIC_LEDGER_SNAPSHOT: '1',
-  NEXT_PUBLIC_CIVIC_LEDGER_SNAPSHOT_AT: new Date().toISOString(),
+  NEXT_PUBLIC_CIVIC_LEDGER_SNAPSHOT_AT: loadedAt,
   NEXT_PUBLIC_CIVIC_LEDGER_DEMO: '',
 });
 

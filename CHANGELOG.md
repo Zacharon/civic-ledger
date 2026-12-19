@@ -9,6 +9,10 @@ tagged; the first tag waits for the production-readiness gate and owner approval
 
 ### Added
 
+- A static copy of the public snapshot for Cloudflare (`pnpm static:build`), for testing; the
+  live site is unchanged. See `docs/DEPLOY_CLOUDFLARE_STATIC.md` for what it leaves out.
+- The snapshot build collects database statistics, which makes member profiles render far faster.
+
 - Member photos beside names in lists: the Explore table and phone cards, the Home "Congress at a
   glance" table and Compare headers show each member's official portrait at list size, or the
   same empty frame when none is on file. Member rows (`explore.table`, `people.get` `card`,
