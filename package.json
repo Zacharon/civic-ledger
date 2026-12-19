@@ -25,7 +25,8 @@
     "smoke:real": "tsx packages/ingest/src/smoke/cli.ts",
     "curate:validate": "tsx packages/core/src/cli/curate-validate.ts",
     "demo:build": "tsx scripts/demo/build.ts",
-    "snapshot:build": "tsx scripts/snapshot/build.ts"
+    "snapshot:build": "tsx scripts/snapshot/build.ts",
+    "static:build": "tsx scripts/snapshot/build.ts --static && tsx scripts/static/build.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
@@ -36,6 +37,8 @@
     "@types/pg": "8.23.1",
     "drizzle-orm": "0.45.4",
     "embedded-postgres": "17.10.0-beta.17",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
     "pg": "8.23.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

@@ -16,6 +16,12 @@ export const SNAPSHOT_BUILD = !DEMO_BUILD && process.env.NEXT_PUBLIC_CIVIC_LEDGE
 /** When the snapshot build loaded its data (ISO 8601, UTC), compiled in by the build. */
 export const SNAPSHOT_AT = process.env.NEXT_PUBLIC_CIVIC_LEDGER_SNAPSHOT_AT ?? '';
 
+/**
+ * True only in a snapshot build whose pages will be saved as files
+ * (docs/DEPLOY_CLOUDFLARE_STATIC.md): pages leave out what needs a running server.
+ */
+export const STATIC_BUILD = process.env.NEXT_PUBLIC_CIVIC_LEDGER_STATIC === '1';
+
 /** Which database the build ships inside itself, if any. */
 export type BundledData = 'demo' | 'snapshot';
 export const BUNDLED_DATA: BundledData | null = DEMO_BUILD

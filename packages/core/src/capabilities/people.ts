@@ -10,7 +10,7 @@ import {
   term,
   votePosition,
 } from '@civic-ledger/db';
-import { and, asc, desc, eq, ilike, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, lt, lte, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { defineCapability } from '../capability';
@@ -19,6 +19,7 @@ import {
   ChamberSchema,
   CycleSchema,
   IsoDateSchema,
+  MAX_CYCLE,
   PageSchema,
   PaginationInput,
   PartySchema,
@@ -205,7 +206,9 @@ export const peopleGet = defineCapability({
         })
         .from(candidacy)
         .innerJoin(office, eq(office.id, candidacy.officeId))
-        .where(eq(candidacy.personId, row.id))
+        // FEC bulk files carry typed election years such as 2106. One would fail the whole
+        // profile against CycleSchema, so that filing is left off.
+        .where(and(eq(candidacy.personId, row.id), lte(candidacy.cycle, MAX_CYCLE)))
         .orderBy(desc(candidacy.cycle)),
       db
         .select({

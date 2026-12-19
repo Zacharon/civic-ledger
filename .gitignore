@@ -11,6 +11,8 @@ data/raw/
 .pglite/
 apps/web/bundle-db.tar.gz
 apps/web/bundle-db.json
+apps/web/static-copy/variants.json
+.wrangler/
 *.log
 .DS_Store
 test-results/
