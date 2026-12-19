@@ -8,6 +8,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -40,7 +41,9 @@ const VARIANT_PATHS = /^\/(races|policy|frameworks)(\/|$)/;
 const manifest = JSON.parse(readFileSync(join(webDir, 'bundle-db.json'), 'utf8'));
 if (manifest.data !== 'snapshot') throw new Error('The static copy is built from a snapshot.');
 
-rmSync(dist, { recursive: true, force: true });
+// STATIC_RESUME=1 keeps the pages an interrupted export of the same build already saved.
+const resume = process.env.STATIC_RESUME === '1';
+if (!resume) rmSync(dist, { recursive: true, force: true });
 const write = (path: string, body: string | Uint8Array) => {
   const file = join(dist, path);
   mkdirSync(dirname(file), { recursive: true });
@@ -202,17 +205,21 @@ async function render(url: URL): Promise<Response> {
 let saved = 0;
 async function save(origin: string, key: string) {
   const url = new URL(key, origin);
+  const name = url.search
+    ? `_v/${createHash('sha256').update(key).digest('hex').slice(0, 20)}`
+    : '';
+  const file = name ? `${name}.html` : url.pathname === '/' ? 'index.html' : `${url.pathname}.html`;
+  if (name) variants[key] = `/${name}`;
+  if (resume && existsSync(join(dist, file))) {
+    discover(readFileSync(join(dist, file), 'utf8'));
+    saved++;
+    return;
+  }
   const res = await render(url);
   if (res.status !== 200) throw new Error(`${key} answered ${res.status}`);
   const html = clean(await res.text(), url.pathname);
   discover(html);
-  if (url.search) {
-    const name = `/_v/${createHash('sha256').update(key).digest('hex').slice(0, 20)}`;
-    variants[key] = name;
-    write(`${name}.html`, html);
-  } else {
-    write(url.pathname === '/' ? 'index.html' : `${url.pathname}.html`, html);
-  }
+  write(file, html);
   if (++saved % 1000 === 0) console.log(`${saved} pages, ${queue.length} queued`);
 }
 

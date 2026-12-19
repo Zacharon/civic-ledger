@@ -1,3 +1,5 @@
+import { candidacy, person } from '@civic-ledger/db';
+import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { dispatch } from '../src/dispatch';
 import { expectCapabilityError, useSeededDb } from './helpers';
@@ -92,5 +94,21 @@ describe('people.compare@1', () => {
       dispatch('people.compare', { slugs: ['avery-ashvale', 'avery-ashvale'] }, db.ctx()),
       'invalid_input',
     );
+  });
+});
+
+describe('people.get@1 with a mistyped filing year', () => {
+  it('leaves the filing off and still serves the profile', async () => {
+    const { db: handle } = db.ctx();
+    const [filing] = await handle.select().from(candidacy).limit(1);
+    if (!filing) throw new Error('The seed has no candidacy.');
+    const { id: _id, ...copy } = filing;
+    await handle
+      .insert(candidacy)
+      .values({ ...copy, cycle: 2106, fecCandidateId: 'H0ZZ00000', sourceKey: 'mistyped-year' });
+    const [owner] = await handle.select().from(person).where(eq(person.id, filing.personId));
+    const profile = await dispatch('people.get', { slug: owner?.slug ?? '' }, db.ctx());
+    expect(profile.candidacies.length).toBeGreaterThan(0);
+    expect(profile.candidacies.map((c) => c.cycle)).not.toContain(2106);
   });
 });
